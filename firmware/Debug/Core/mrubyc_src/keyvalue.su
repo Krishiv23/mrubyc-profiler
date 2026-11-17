@@ -1,0 +1,16 @@
+../Core/mrubyc_src/value.h:546:20:mrbc_incref	16	static
+../Core/mrubyc_src/value.h:561:20:mrbc_decref	16	static
+../Core/mrubyc_src/keyvalue.h:122:32:mrbc_kv_iterator_new	24	static
+../Core/mrubyc_src/keyvalue.h:143:19:mrbc_kv_i_has_next	16	static
+../Core/mrubyc_src/keyvalue.h:159:24:mrbc_kv_i_next	16	static
+../Core/mrubyc_src/keyvalue.c:82:12:binary_search	32	static
+../Core/mrubyc_src/keyvalue.c:110:18:mrbc_kv_new	24	static
+../Core/mrubyc_src/keyvalue.c:128:5:mrbc_kv_init_handle	24	static
+../Core/mrubyc_src/keyvalue.c:155:6:mrbc_kv_delete	16	static
+../Core/mrubyc_src/keyvalue.c:167:6:mrbc_kv_delete_data	16	static
+../Core/mrubyc_src/keyvalue.c:207:5:mrbc_kv_resize	24	static
+../Core/mrubyc_src/keyvalue.c:228:5:mrbc_kv_set	40	static
+../Core/mrubyc_src/keyvalue.c:284:14:mrbc_kv_get	24	static
+../Core/mrubyc_src/keyvalue.c:357:5:mrbc_kv_remove	24	static
+../Core/mrubyc_src/keyvalue.c:378:6:mrbc_kv_clear	24	static
+../Core/mrubyc_src/keyvalue.c:397:6:mrbc_kv_dup	32	static

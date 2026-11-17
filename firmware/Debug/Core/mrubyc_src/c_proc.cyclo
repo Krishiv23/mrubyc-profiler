@@ -1,0 +1,7 @@
+../Core/mrubyc_src/boxing_no.h:119:20:mrbc_set_tt	1
+../Core/mrubyc_src/value.h:546:20:mrbc_incref	2
+../Core/mrubyc_src/value.h:561:20:mrbc_decref	3
+../Core/mrubyc_src/c_proc.c:42:12:mrbc_proc_new	3
+../Core/mrubyc_src/c_proc.c:71:6:mrbc_proc_delete	1
+../Core/mrubyc_src/c_proc.c:96:13:c_proc_new	2
+../Core/mrubyc_src/c_proc.c:112:13:c_proc_call	4
