@@ -1,0 +1,7 @@
+../Core/mrubyc_src/value.h:603:24:bin_to_uint16	0	static
+../Core/mrubyc_src/value.h:635:24:bin_to_uint32	0	static
+../Core/mrubyc_src/load.c:274:19:load_irep	104	static
+../Core/mrubyc_src/load.c:335:5:mrbc_load_irep	8	static
+../Core/mrubyc_src/load.c:303:5:mrbc_load_mrb	16	static
+../Core/mrubyc_src/load.c:352:6:mrbc_irep_free	16	static
+../Core/mrubyc_src/load.c:398:12:mrbc_irep_pool_value	24	static

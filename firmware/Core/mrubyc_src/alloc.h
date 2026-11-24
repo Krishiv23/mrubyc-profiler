@@ -44,6 +44,21 @@ struct MRBC_ALLOC_STATISTICS {
 };
 
 /*!@brief
+  Profiler alloc event status
+*/
+struct MRBC_ALLOC_EVENT_STATS {
+    unsigned int allocations;
+    unsigned int frees;
+    unsigned int reallocations;
+    unsigned int failures;
+
+    unsigned int successful_requested_bytes;
+
+    unsigned int live_usable_bytes;
+    unsigned int peak_usable_bytes;
+};
+
+/*!@brief
   for memory allocation profiling functions.
   if you use this, define MRBC_USE_ALLOC_PROF pre-processor macro.
 */
@@ -97,8 +112,9 @@ void mrbc_alloc_print_statistics(void);
 void mrbc_alloc_print_pool_header(void *pool_header);
 void mrbc_alloc_print_memory_block(void *pool_header);
 void mrbc_alloc_print_memory_pool(void);
+void mrbc_alloc_event_profile_sync_live(void);
 
-
+unsigned int mrbc_alloc_calculate_live_usable_bytes(void);
 
 #elif defined(MRBC_ALLOC_LIBC)
 /*
@@ -152,6 +168,11 @@ static inline int mrbc_get_vm_id(void *ptr) {
 }
 #endif	// MRBC_ALLOC_LIBC
 //@endcond
+
+void mrbc_alloc_event_profile_get(
+    struct MRBC_ALLOC_EVENT_STATS *ret);
+
+void mrbc_alloc_event_profile_reset_peak(void);
 
 
 #ifdef __cplusplus

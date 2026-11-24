@@ -1,0 +1,2 @@
+../Core/Src/opcode_report.c:133:13:print_u64	2
+../Core/Src/opcode_report.c:148:6:opcode_report	11

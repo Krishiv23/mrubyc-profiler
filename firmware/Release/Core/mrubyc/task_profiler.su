@@ -1,0 +1,5 @@
+../Core/mrubyc/task_profiler.c:282:13:print_u64	48	static
+../Core/mrubyc/task_profiler.c:64:6:mrbc_task_profiler_init	8	static
+../Core/mrubyc/task_profiler.c:87:5:mrbc_task_profiler_register	12	static
+../Core/mrubyc/task_profiler.c:213:5:__wrap_mrbc_vm_run	24	static
+../Core/mrubyc/task_profiler.c:303:6:mrbc_task_profiler_report	48	static

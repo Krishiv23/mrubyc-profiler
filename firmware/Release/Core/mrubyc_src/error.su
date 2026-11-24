@@ -1,0 +1,12 @@
+../Core/mrubyc_src/error.c:33:25:sub_exception_new	16	static
+../Core/mrubyc_src/value.h:561:20:mrbc_decref	8	static
+../Core/mrubyc_src/error.c:276:13:c_exception_message	56	static
+../Core/mrubyc_src/error.c:65:12:mrbc_exception_new	24	static
+../Core/mrubyc_src/error.c:258:13:c_exception_new	56	static
+../Core/mrubyc_src/error.c:112:12:mrbc_exception_new_alloc	16	static
+../Core/mrubyc_src/error.c:128:6:mrbc_exception_delete	8	static
+../Core/mrubyc_src/error.c:145:6:mrbc_raise	56	static
+../Core/mrubyc_src/error.c:168:6:mrbc_raisef	56	static
+../Core/mrubyc_src/error.c:201:6:mrbc_clear_exception	8	static
+../Core/mrubyc_src/error.c:214:6:mrbc_print_exception	8	static
+../Core/mrubyc_src/error.c:231:6:mrbc_print_vm_exception	16	static

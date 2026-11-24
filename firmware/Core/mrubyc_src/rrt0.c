@@ -26,7 +26,7 @@
 
 /***** Macros ***************************************************************/
 #ifndef MRBC_SCHEDULER_EXIT
-#define MRBC_SCHEDULER_EXIT 0
+#define MRBC_SCHEDULER_EXIT 1
 #endif
 
 #define MRBC_MUTEX_TRACE(...) ((void)0)

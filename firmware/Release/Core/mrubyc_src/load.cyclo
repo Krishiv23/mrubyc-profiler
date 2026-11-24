@@ -1,0 +1,7 @@
+../Core/mrubyc_src/value.h:603:24:bin_to_uint16	1
+../Core/mrubyc_src/value.h:635:24:bin_to_uint32	1
+../Core/mrubyc_src/load.c:274:19:load_irep	20
+../Core/mrubyc_src/load.c:335:5:mrbc_load_irep	2
+../Core/mrubyc_src/load.c:303:5:mrbc_load_mrb	6
+../Core/mrubyc_src/load.c:352:6:mrbc_irep_free	3
+../Core/mrubyc_src/load.c:398:12:mrbc_irep_pool_value	4

@@ -17,7 +17,7 @@
 ../Core/mrubyc_src/rrt0.c:282:6:mrbc_set_task_name	3
 ../Core/mrubyc_src/rrt0.c:300:12:mrbc_find_task	4
 ../Core/mrubyc_src/rrt0.c:323:5:mrbc_start_task	2
-../Core/mrubyc_src/rrt0.c:347:5:mrbc_run	12
+../Core/mrubyc_src/rrt0.c:347:5:mrbc_run	16
 ../Core/mrubyc_src/rrt0.c:509:6:mrbc_sleep_ms	2
 ../Core/mrubyc_src/rrt0.c:533:6:mrbc_wakeup_task	7
 ../Core/mrubyc_src/rrt0.c:569:6:mrbc_relinquish	1

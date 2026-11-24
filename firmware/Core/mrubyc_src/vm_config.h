@@ -76,6 +76,12 @@
 #define MRBC_USE_UNICODE_CASE 0
 #endif
 
+// Per-opcode cycle profiling.
+// 0: Disabled
+// 1: Enabled (experimental, adds VM execution overhead)
+#ifndef MRBC_ENABLE_OPCODE_CYCLE_PROFILING
+#define MRBC_ENABLE_OPCODE_CYCLE_PROFILING 1
+#endif
 
 /* Hardware dependent flags
 

@@ -1,0 +1,3 @@
+../Core/mrubyc/profiler.c:11:6:mrbc_profiler_init	0	static
+../Core/mrubyc/profiler.c:19:6:mrbc_profiler_start	0	static
+../Core/mrubyc/profiler.c:24:10:mrbc_profiler_stop	0	static

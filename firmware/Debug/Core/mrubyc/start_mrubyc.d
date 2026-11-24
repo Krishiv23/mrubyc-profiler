@@ -25,6 +25,7 @@ Core/mrubyc/start_mrubyc.o: ../Core/mrubyc/start_mrubyc.c \
  ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_pwr.h \
  ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_pwr_ex.h \
  ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_uart.h \
+ ../Core/mrubyc/profiler.h ../Core/mrubyc/memory_report.h \
  ../Core/mrubyc/../mrubyc_src/mrubyc.h \
  ../Core/mrubyc/../mrubyc_src/vm_config.h \
  ../Core/mrubyc/../mrubyc_src/hal.h ../Core/mrubyc/../mrubyc_src/alloc.h \
@@ -47,7 +48,7 @@ Core/mrubyc/start_mrubyc.o: ../Core/mrubyc/start_mrubyc.c \
  ../Core/mrubyc/../mrubyc_src/c_math.h \
  ../Core/mrubyc/../mrubyc_src/load.h \
  ../Core/mrubyc/../mrubyc_src/console.h \
- ../Core/mrubyc/../mrubyc_src/rrt0.h
+ ../Core/mrubyc/../mrubyc_src/rrt0.h ../Core/mrubyc/task_profiler.h
 ../Core/Inc/main.h:
 ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal.h:
 ../Core/Inc/stm32f4xx_hal_conf.h:
@@ -75,6 +76,8 @@ Core/mrubyc/start_mrubyc.o: ../Core/mrubyc/start_mrubyc.c \
 ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_pwr.h:
 ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_pwr_ex.h:
 ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_uart.h:
+../Core/mrubyc/profiler.h:
+../Core/mrubyc/memory_report.h:
 ../Core/mrubyc/../mrubyc_src/mrubyc.h:
 ../Core/mrubyc/../mrubyc_src/vm_config.h:
 ../Core/mrubyc/../mrubyc_src/hal.h:
@@ -100,3 +103,4 @@ Core/mrubyc/start_mrubyc.o: ../Core/mrubyc/start_mrubyc.c \
 ../Core/mrubyc/../mrubyc_src/load.h:
 ../Core/mrubyc/../mrubyc_src/console.h:
 ../Core/mrubyc/../mrubyc_src/rrt0.h:
+../Core/mrubyc/task_profiler.h:

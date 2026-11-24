@@ -250,6 +250,93 @@ static struct MRBC_ALLOC_PROF alloc_prof = {0, 0, 0};
 /***** Signal catching functions ********************************************/
 /***** Local functions ******************************************************/
 //================================================================
+/* Allocation event profiling */
+//mod
+static struct MRBC_ALLOC_EVENT_STATS alloc_event_stats = {0};
+
+
+static void alloc_profile_record_alloc(
+    unsigned int requested,
+    unsigned int usable)
+{
+    alloc_event_stats.allocations++;
+    alloc_event_stats.successful_requested_bytes += requested;
+
+    alloc_event_stats.live_usable_bytes += usable;
+
+    if (alloc_event_stats.live_usable_bytes >
+        alloc_event_stats.peak_usable_bytes) {
+        alloc_event_stats.peak_usable_bytes =
+            alloc_event_stats.live_usable_bytes;
+    }
+}
+
+
+static void alloc_profile_record_free(unsigned int usable)
+{
+    alloc_event_stats.frees++;
+
+    if (alloc_event_stats.live_usable_bytes >= usable) {
+        alloc_event_stats.live_usable_bytes -= usable;
+    } else {
+        alloc_event_stats.live_usable_bytes = 0;
+    }
+}
+
+
+static void alloc_profile_record_resize(
+    unsigned int requested,
+    unsigned int old_usable,
+    unsigned int new_usable)
+{
+    alloc_event_stats.successful_requested_bytes += requested;
+
+    if (new_usable >= old_usable) {
+        alloc_event_stats.live_usable_bytes +=
+            new_usable - old_usable;
+    } else {
+        unsigned int reduction = old_usable - new_usable;
+
+        if (alloc_event_stats.live_usable_bytes >= reduction) {
+            alloc_event_stats.live_usable_bytes -= reduction;
+        } else {
+            alloc_event_stats.live_usable_bytes = 0;
+        }
+    }
+
+    if (alloc_event_stats.live_usable_bytes >
+        alloc_event_stats.peak_usable_bytes) {
+        alloc_event_stats.peak_usable_bytes =
+            alloc_event_stats.live_usable_bytes;
+    }
+}
+
+
+void mrbc_alloc_event_profile_get(
+    struct MRBC_ALLOC_EVENT_STATS *ret)
+{
+    if (ret != NULL) {
+        *ret = alloc_event_stats;
+    }
+}
+//mod
+
+void mrbc_alloc_event_profile_reset_peak(void)
+{
+    alloc_event_stats.peak_usable_bytes =
+        alloc_event_stats.live_usable_bytes;
+}
+
+void mrbc_alloc_event_profile_sync_live(void)
+{
+    unsigned int live =
+        mrbc_alloc_calculate_live_usable_bytes();
+
+    alloc_event_stats.live_usable_bytes = live;
+    alloc_event_stats.peak_usable_bytes = live;
+}
+//--
+
 /*! Number of leading zeros. 16bit version.
 
   @param  x	target (16bit unsigned)
@@ -567,6 +654,8 @@ void * mrbc_raw_alloc(unsigned int size)
     target = target->next_free;
   }
 
+  alloc_event_stats.failures++;
+
   // else out of memory
 #if defined(MRBC_OUT_OF_MEMORY)
   MRBC_OUT_OF_MEMORY();
@@ -617,7 +706,14 @@ void * mrbc_raw_alloc(unsigned int size)
 #endif
   alloc_profile();
 
-  return (uint8_t *)target + sizeof(USED_BLOCK);
+  void *result =
+      (uint8_t *)target + sizeof(USED_BLOCK);
+
+  alloc_profile_record_alloc(
+      size,
+      BLOCK_SIZE(target) - sizeof(USED_BLOCK));
+
+  return result;
 }
 
 
@@ -668,7 +764,15 @@ void * mrbc_raw_alloc_no_free(unsigned int size)
   }
   SET_VM_ID( tail, 0xff );
 
-  return (uint8_t *)tail + sizeof(USED_BLOCK);
+  //Mod
+  void *result =
+      (uint8_t *)tail + sizeof(USED_BLOCK);
+
+  alloc_profile_record_alloc(
+      size,
+      BLOCK_SIZE(tail) - sizeof(USED_BLOCK));
+
+  return result;
 
  FALLBACK:
   return mrbc_raw_alloc(alloc_size);
@@ -767,6 +871,9 @@ void mrbc_raw_free(void *ptr)
 
   // get target block
   FREE_BLOCK *target = BLOCK_ADRS(ptr);
+  //mod
+  unsigned int usable =
+      BLOCK_SIZE(target) - sizeof(USED_BLOCK);
 
   // check next block, merge?
   FREE_BLOCK *next = PHYS_NEXT(target);
@@ -791,6 +898,9 @@ void mrbc_raw_free(void *ptr)
   // target, add to index
   add_free_block( pool, target );
 
+  //mod
+  alloc_profile_record_free(usable);
+
   alloc_profile();
 }
 
@@ -805,6 +915,9 @@ void mrbc_raw_free(void *ptr)
 */
 void * mrbc_raw_realloc(void *ptr, unsigned int size)
 {
+  //mod
+  alloc_event_stats.reallocations++;
+
   if( ptr == NULL ) {
     return mrbc_raw_alloc(size);
   }
@@ -817,6 +930,9 @@ void * mrbc_raw_realloc(void *ptr, unsigned int size)
   volatile USED_BLOCK *target = BLOCK_ADRS(ptr);
   MRBC_ALLOC_MEMSIZE_T alloc_size = size + sizeof(USED_BLOCK);
   FREE_BLOCK *next;
+
+  //mod
+  unsigned int old_usable = BLOCK_SIZE(target) - sizeof(USED_BLOCK);
 
   // align 4 byte
   alloc_size += (-alloc_size & 3);
@@ -843,6 +959,11 @@ void * mrbc_raw_realloc(void *ptr, unsigned int size)
   } else {
     SET_PREV_USED(next);
     alloc_profile();
+    //mod
+    alloc_profile_record_resize(
+        size,
+        old_usable,
+        BLOCK_SIZE(target) - sizeof(USED_BLOCK));
     return ptr;
   }
 
@@ -855,6 +976,12 @@ void * mrbc_raw_realloc(void *ptr, unsigned int size)
   }
   add_free_block( pool, release );
   alloc_profile();
+
+  //mod
+  alloc_profile_record_resize(
+      size,
+      old_usable,
+      BLOCK_SIZE(target) - sizeof(USED_BLOCK));
   return ptr;
 
 
@@ -1004,6 +1131,34 @@ void mrbc_alloc_statistics( struct MRBC_ALLOC_STATISTICS *ret )
     }
     block = PHYS_NEXT(block);
   }
+}
+
+//mod
+unsigned int mrbc_alloc_calculate_live_usable_bytes(void)
+{
+    MEMORY_POOL *pool = memory_pool;
+
+    if (pool == NULL) {
+        return 0;
+    }
+
+    USED_BLOCK *block = BPOOL_TOP(pool);
+    unsigned int total_usable = 0;
+
+    while (block < (USED_BLOCK *)BPOOL_END(pool)) {
+
+        if (IS_USED_BLOCK(block)) {
+            unsigned int block_size = BLOCK_SIZE(block);
+
+            if (block_size >= sizeof(USED_BLOCK)) {
+                total_usable += block_size - sizeof(USED_BLOCK);
+            }
+        }
+
+        block = PHYS_NEXT(block);
+    }
+
+    return total_usable;
 }
 
 

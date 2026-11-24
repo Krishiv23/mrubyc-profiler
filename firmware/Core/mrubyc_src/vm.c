@@ -26,18 +26,22 @@
 /***** Local headers ********************************************************/
 #include "opcode.h"
 #include "mrubyc.h"
+#include "../mrubyc/opcode_cycle_profiler.h"
 
 /***** Constat values *******************************************************/
 #define CALL_MAXARGS 15		// 15 is CALL_MAXARGS in mruby
 
 
 /***** Macros ***************************************************************/
+#define MRBC_ENABLE_OPCODE_COUNTING 1
+
 /***** Typedefs *************************************************************/
 /***** Function prototypes **************************************************/
 /***** Local variables ******************************************************/
 //! for getting the VM ID
 static uint16_t free_vm_bitmap[MAX_VM_COUNT / 16 + 1];
-
+// for op code counting
+volatile uint32_t mrbc_opcode_fetch_count[256] = {0};
 
 /***** Global variables *****************************************************/
 /***** Signal catching functions ********************************************/
@@ -3170,6 +3174,14 @@ int mrbc_vm_run( mrbc_vm *vm )
     mrbc_value *regs = vm->cur_regs;
     uint8_t op = *vm->inst++;		// Dispatch
 
+#if MRBC_ENABLE_OPCODE_COUNTING
+    mrbc_opcode_fetch_count[op]++;
+#endif
+
+#if MRBC_ENABLE_OPCODE_CYCLE_PROFILING
+    uint32_t opcode_start_cycles = MRBC_OPCODE_CYCLE_NOW();
+#endif
+
     switch( op ) {
     case OP_NOP:        op_nop        (vm, regs EXT); break;
     case OP_MOVE:       op_move       (vm, regs EXT); break;
@@ -3299,6 +3311,11 @@ int mrbc_vm_run( mrbc_vm *vm )
     case OP_STOP:       op_stop       (vm, regs EXT); break;
     default:		op_unsupported(vm, regs EXT); break;
     } // end switch.
+
+#if MRBC_ENABLE_OPCODE_CYCLE_PROFILING
+    mrbc_opcode_cycle_count[op] +=
+        (uint32_t)(MRBC_OPCODE_CYCLE_NOW() - opcode_start_cycles);
+#endif
 
 #undef EXT
 #if defined(MRBC_SUPPORT_OP_EXT)

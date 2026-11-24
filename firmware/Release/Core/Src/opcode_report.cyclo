@@ -1,0 +1,3 @@
+../Core/Src/opcode_report.c:134:13:print_u64	2
+../Core/Src/opcode_report.c:149:13:print_x100	2
+../Core/Src/opcode_report.c:159:6:opcode_report	15

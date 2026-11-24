@@ -21,6 +21,8 @@
  */
 
 /* Includes */
+#include "main.h"
+
 #include <sys/stat.h>
 #include <stdlib.h>
 #include <errno.h>
@@ -32,9 +34,17 @@
 
 
 /* Variables */
-extern int __io_putchar(int ch) __attribute__((weak));
+//extern int __io_putchar(int ch) __attribute__((weak));
 extern int __io_getchar(void) __attribute__((weak));
 
+extern UART_HandleTypeDef huart2;
+
+int __io_putchar(int ch)
+{
+    uint8_t c = (uint8_t)ch;
+    HAL_UART_Transmit(&huart2, &c, 1, HAL_MAX_DELAY);
+    return ch;
+}
 
 char *__env[1] = { 0 };
 char **environ = __env;
