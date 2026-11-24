@@ -35,6 +35,10 @@ typedef struct {
     uint32_t suspension_count;
     uint32_t other_state_count;
 
+    uint32_t voluntary_yield_count;
+    uint32_t timeslice_expiration_count;
+    uint32_t scheduler_preemption_count;
+
 } task_stat_t;
 
 static volatile uint32_t wrapper_entries = 0;
@@ -125,6 +129,42 @@ static int find_task_index(mrbc_vm *vm)
     return -1;
 }
 
+void mrbc_task_profiler_record_scheduler_event(
+    mrbc_tcb *tcb,
+    uint8_t event
+)
+{
+    if (tcb == NULL) {
+        return;
+    }
+
+    for (uint32_t i = 0; i < registered_task_count; i++) {
+
+        if (task_stats[i].tcb != tcb) {
+            continue;
+        }
+
+        switch (event) {
+
+        case MRBC_PROFILE_EVENT_YIELD:
+            task_stats[i].voluntary_yield_count++;
+            break;
+
+        case MRBC_PROFILE_EVENT_TIMESLICE:
+            task_stats[i].timeslice_expiration_count++;
+            break;
+
+        case MRBC_PROFILE_EVENT_PREEMPTION:
+            task_stats[i].scheduler_preemption_count++;
+            break;
+
+        default:
+            break;
+        }
+
+        return;
+    }
+}
 
 /* ---------------------------------------------------------
  * Record execution outcome
@@ -424,6 +464,15 @@ void mrbc_task_profiler_report(uint32_t benchmark_cycles)
 
         printf("Ready/preemption returns: %lu\r\n",
                (unsigned long)stat->ready_return_count);
+
+        printf("Voluntary yields:          %lu\r\n",
+               (unsigned long)stat->voluntary_yield_count);
+
+        printf("Time-slice expirations:    %lu\r\n",
+               (unsigned long)stat->timeslice_expiration_count);
+
+        printf("Scheduler preemptions:     %lu\r\n",
+               (unsigned long)stat->scheduler_preemption_count);
 
         printf("External terminations:    %lu\r\n",
                (unsigned long)stat->external_termination_count);

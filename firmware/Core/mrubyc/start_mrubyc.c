@@ -9,6 +9,8 @@
 extern const uint8_t bench_arithmetic[];
 extern const uint8_t bench_control[];
 extern const uint8_t bench_method[];
+extern const uint8_t bench_yield[];
+extern const uint8_t bench_preempt[];
 
 extern volatile uint32_t mrbc_opcode_fetch_count[256];
 
@@ -36,6 +38,18 @@ void start_mrubyc( void )
   mrbc_tcb *task0 = mrbc_create_task(bench_arithmetic, NULL);
   mrbc_tcb *task1 = mrbc_create_task(bench_control, NULL);
   mrbc_tcb *task2 = mrbc_create_task(bench_method, NULL);
+  mrbc_tcb *task3 = mrbc_create_task(bench_yield, NULL);
+  mrbc_tcb *task4 = mrbc_create_task(bench_preempt, NULL);
+
+  if (task4 != NULL) {
+      mrbc_set_task_name(task4, "preempt_test");
+      mrbc_task_profiler_register(task4);
+  }
+
+  if (task3 != NULL) {
+      mrbc_set_task_name(task3, "yield_test");
+      mrbc_task_profiler_register(task3);
+  }
 
   if (task0 != NULL) {
       mrbc_set_task_name(task0, "arithmetic");

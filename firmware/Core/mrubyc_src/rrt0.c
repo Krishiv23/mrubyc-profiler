@@ -19,6 +19,7 @@
 #include <stdint.h>
 #include <string.h>
 #include <assert.h>
+#include "../mrubyc/task_profiler.h"
 //@endcond
 
 /***** Local headers ********************************************************/
@@ -129,7 +130,12 @@ static void q_delete_task(mrbc_tcb *p_tcb)
 inline static void preempt_running_task(void)
 {
   for( mrbc_tcb *t = q_ready_; t != NULL; t = t->next ) {
-    if( t->state == TASKSTATE_RUNNING ) t->vm.flag_preemption = 1;
+    if( t->state == TASKSTATE_RUNNING ) {
+    	t->vm.flag_preemption = 1;
+    	mrbc_task_profiler_record_scheduler_event(
+    	    t, MRBC_PROFILE_EVENT_PREEMPTION
+    	);
+    }
   }
 }
 
@@ -150,7 +156,12 @@ void mrbc_tick(void)
   mrbc_tcb *tcb = q_ready_;
   if( (tcb != NULL) && (tcb->timeslice != 0) ) {
     tcb->timeslice--;
-    if( tcb->timeslice == 0 ) tcb->vm.flag_preemption = 1;
+    if( tcb->timeslice == 0 ) {
+    	tcb->vm.flag_preemption = 1;
+    	mrbc_task_profiler_record_scheduler_event(
+    	    tcb, MRBC_PROFILE_EVENT_TIMESLICE
+    	);
+    }
   }
 
   // Check the wakeup tick.
@@ -568,6 +579,7 @@ void mrbc_wakeup_task(mrbc_tcb *tcb)
 */
 void mrbc_relinquish(mrbc_tcb *tcb)
 {
+  mrbc_task_profiler_record_scheduler_event( tcb, MRBC_PROFILE_EVENT_YIELD );
   tcb->timeslice          = 0;
   tcb->vm.flag_preemption = 1;
 }

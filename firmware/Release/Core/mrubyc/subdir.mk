@@ -8,6 +8,8 @@ C_SRCS += \
 ../Core/mrubyc/bench_arithmetic.c \
 ../Core/mrubyc/bench_control.c \
 ../Core/mrubyc/bench_method.c \
+../Core/mrubyc/bench_preempt.c \
+../Core/mrubyc/bench_yield.c \
 ../Core/mrubyc/memory_report.c \
 ../Core/mrubyc/opcode_cycle_profiler.c \
 ../Core/mrubyc/profiler.c \
@@ -18,6 +20,8 @@ OBJS += \
 ./Core/mrubyc/bench_arithmetic.o \
 ./Core/mrubyc/bench_control.o \
 ./Core/mrubyc/bench_method.o \
+./Core/mrubyc/bench_preempt.o \
+./Core/mrubyc/bench_yield.o \
 ./Core/mrubyc/memory_report.o \
 ./Core/mrubyc/opcode_cycle_profiler.o \
 ./Core/mrubyc/profiler.o \
@@ -28,6 +32,8 @@ C_DEPS += \
 ./Core/mrubyc/bench_arithmetic.d \
 ./Core/mrubyc/bench_control.d \
 ./Core/mrubyc/bench_method.d \
+./Core/mrubyc/bench_preempt.d \
+./Core/mrubyc/bench_yield.d \
 ./Core/mrubyc/memory_report.d \
 ./Core/mrubyc/opcode_cycle_profiler.d \
 ./Core/mrubyc/profiler.d \
@@ -42,7 +48,7 @@ Core/mrubyc/%.o Core/mrubyc/%.su Core/mrubyc/%.cyclo: ../Core/mrubyc/%.c Core/mr
 clean: clean-Core-2f-mrubyc
 
 clean-Core-2f-mrubyc:
-	-$(RM) ./Core/mrubyc/bench_arithmetic.cyclo ./Core/mrubyc/bench_arithmetic.d ./Core/mrubyc/bench_arithmetic.o ./Core/mrubyc/bench_arithmetic.su ./Core/mrubyc/bench_control.cyclo ./Core/mrubyc/bench_control.d ./Core/mrubyc/bench_control.o ./Core/mrubyc/bench_control.su ./Core/mrubyc/bench_method.cyclo ./Core/mrubyc/bench_method.d ./Core/mrubyc/bench_method.o ./Core/mrubyc/bench_method.su ./Core/mrubyc/memory_report.cyclo ./Core/mrubyc/memory_report.d ./Core/mrubyc/memory_report.o ./Core/mrubyc/memory_report.su ./Core/mrubyc/opcode_cycle_profiler.cyclo ./Core/mrubyc/opcode_cycle_profiler.d ./Core/mrubyc/opcode_cycle_profiler.o ./Core/mrubyc/opcode_cycle_profiler.su ./Core/mrubyc/profiler.cyclo ./Core/mrubyc/profiler.d ./Core/mrubyc/profiler.o ./Core/mrubyc/profiler.su ./Core/mrubyc/start_mrubyc.cyclo ./Core/mrubyc/start_mrubyc.d ./Core/mrubyc/start_mrubyc.o ./Core/mrubyc/start_mrubyc.su ./Core/mrubyc/task_profiler.cyclo ./Core/mrubyc/task_profiler.d ./Core/mrubyc/task_profiler.o ./Core/mrubyc/task_profiler.su
+	-$(RM) ./Core/mrubyc/bench_arithmetic.cyclo ./Core/mrubyc/bench_arithmetic.d ./Core/mrubyc/bench_arithmetic.o ./Core/mrubyc/bench_arithmetic.su ./Core/mrubyc/bench_control.cyclo ./Core/mrubyc/bench_control.d ./Core/mrubyc/bench_control.o ./Core/mrubyc/bench_control.su ./Core/mrubyc/bench_method.cyclo ./Core/mrubyc/bench_method.d ./Core/mrubyc/bench_method.o ./Core/mrubyc/bench_method.su ./Core/mrubyc/bench_preempt.cyclo ./Core/mrubyc/bench_preempt.d ./Core/mrubyc/bench_preempt.o ./Core/mrubyc/bench_preempt.su ./Core/mrubyc/bench_yield.cyclo ./Core/mrubyc/bench_yield.d ./Core/mrubyc/bench_yield.o ./Core/mrubyc/bench_yield.su ./Core/mrubyc/memory_report.cyclo ./Core/mrubyc/memory_report.d ./Core/mrubyc/memory_report.o ./Core/mrubyc/memory_report.su ./Core/mrubyc/opcode_cycle_profiler.cyclo ./Core/mrubyc/opcode_cycle_profiler.d ./Core/mrubyc/opcode_cycle_profiler.o ./Core/mrubyc/opcode_cycle_profiler.su ./Core/mrubyc/profiler.cyclo ./Core/mrubyc/profiler.d ./Core/mrubyc/profiler.o ./Core/mrubyc/profiler.su ./Core/mrubyc/start_mrubyc.cyclo ./Core/mrubyc/start_mrubyc.d ./Core/mrubyc/start_mrubyc.o ./Core/mrubyc/start_mrubyc.su ./Core/mrubyc/task_profiler.cyclo ./Core/mrubyc/task_profiler.d ./Core/mrubyc/task_profiler.o ./Core/mrubyc/task_profiler.su
 
 .PHONY: clean-Core-2f-mrubyc
 

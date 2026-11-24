@@ -9,6 +9,8 @@
 "./Core/mrubyc/bench_arithmetic.o"
 "./Core/mrubyc/bench_control.o"
 "./Core/mrubyc/bench_method.o"
+"./Core/mrubyc/bench_preempt.o"
+"./Core/mrubyc/bench_yield.o"
 "./Core/mrubyc/memory_report.o"
 "./Core/mrubyc/opcode_cycle_profiler.o"
 "./Core/mrubyc/profiler.o"

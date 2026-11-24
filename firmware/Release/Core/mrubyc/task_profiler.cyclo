@@ -1,5 +1,6 @@
-../Core/mrubyc/task_profiler.c:282:13:print_u64	2
-../Core/mrubyc/task_profiler.c:64:6:mrbc_task_profiler_init	1
-../Core/mrubyc/task_profiler.c:87:5:mrbc_task_profiler_register	5
-../Core/mrubyc/task_profiler.c:213:5:__wrap_mrbc_vm_run	19
-../Core/mrubyc/task_profiler.c:303:6:mrbc_task_profiler_report	10
+../Core/mrubyc/task_profiler.c:322:13:print_u64	2
+../Core/mrubyc/task_profiler.c:68:6:mrbc_task_profiler_init	1
+../Core/mrubyc/task_profiler.c:91:5:mrbc_task_profiler_register	5
+../Core/mrubyc/task_profiler.c:132:6:mrbc_task_profiler_record_scheduler_event	7
+../Core/mrubyc/task_profiler.c:253:5:__wrap_mrbc_vm_run	19
+../Core/mrubyc/task_profiler.c:343:6:mrbc_task_profiler_report	10

@@ -1,4 +1,4 @@
-../Core/mrubyc/start_mrubyc.c:27:6:start_mrubyc	16	static
-../Core/mrubyc/start_mrubyc.c:93:5:mrbc_hal_write	0	static
-../Core/mrubyc/start_mrubyc.c:97:5:mrbc_hal_flush	0	static
-../Core/mrubyc/start_mrubyc.c:101:6:mrbc_hal_abort	0	static
+../Core/mrubyc/start_mrubyc.c:29:6:start_mrubyc	24	static
+../Core/mrubyc/start_mrubyc.c:107:5:mrbc_hal_write	0	static
+../Core/mrubyc/start_mrubyc.c:111:5:mrbc_hal_flush	0	static
+../Core/mrubyc/start_mrubyc.c:115:6:mrbc_hal_abort	0	static
