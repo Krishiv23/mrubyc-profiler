@@ -1,0 +1,230 @@
+
+========== TASK PERFORMANCE REPORT ==========
+Registered tasks: 5
+
+--- WRAPPER DIAGNOSTICS ---
+Wrapper entries:       46
+Successful matches:    46
+Unmatched calls:       0
+Last VM argument:      0x20002744
+Registered TCB:        0x200035b4
+Registered VM:         0x200035dc
+
+TASK 0: preempt_test
+----------------------------------------------
+EXECUTION STATISTICS
+Dispatches:          6
+Total VM cycles:     20193
+Average cycles:      3365
+Minimum cycles:      1268
+Maximum cycles:      3806
+Execution share:     0.1%
+
+EXECUTION OUTCOMES
+Normal VM stops:     1
+Unhandled exceptions:0
+Ready/preemption returns: 5
+Voluntary yields:          0
+Time-slice expirations:    0
+Scheduler preemptions:     5
+External terminations:    0
+
+BLOCKING / LIFECYCLE
+Sleep waits:         0
+Mutex waits:         0
+Join waits:          0
+Unknown waits:       0
+Suspensions:         0
+Other state returns: 0
+
+TASK 1: yield_test
+----------------------------------------------
+EXECUTION STATISTICS
+Dispatches:          11
+Total VM cycles:     22479
+Average cycles:      2043
+Minimum cycles:      1243
+Maximum cycles:      2135
+Execution share:     0.1%
+
+EXECUTION OUTCOMES
+Normal VM stops:     1
+Unhandled exceptions:0
+Ready/preemption returns: 10
+Voluntary yields:          10
+Time-slice expirations:    0
+Scheduler preemptions:     0
+External terminations:    0
+
+BLOCKING / LIFECYCLE
+Sleep waits:         0
+Mutex waits:         0
+Join waits:          0
+Unknown waits:       0
+Suspensions:         0
+Other state returns: 0
+
+TASK 2: arithmetic
+----------------------------------------------
+EXECUTION STATISTICS
+Dispatches:          12
+Total VM cycles:     9485246
+Average cycles:      790437
+Minimum cycles:      308518
+Maximum cycles:      837172
+Execution share:     40.9%
+
+EXECUTION OUTCOMES
+Normal VM stops:     1
+Unhandled exceptions:0
+Ready/preemption returns: 11
+Voluntary yields:          0
+Time-slice expirations:    11
+Scheduler preemptions:     0
+External terminations:    0
+
+BLOCKING / LIFECYCLE
+Sleep waits:         0
+Mutex waits:         0
+Join waits:          0
+Unknown waits:       0
+Suspensions:         0
+Other state returns: 0
+
+TASK 3: control
+----------------------------------------------
+EXECUTION STATISTICS
+Dispatches:          4
+Total VM cycles:     3188809
+Average cycles:      797202
+Minimum cycles:      669835
+Maximum cycles:      839681
+Execution share:     13.8%
+
+EXECUTION OUTCOMES
+Normal VM stops:     1
+Unhandled exceptions:0
+Ready/preemption returns: 3
+Voluntary yields:          0
+Time-slice expirations:    3
+Scheduler preemptions:     0
+External terminations:    0
+
+BLOCKING / LIFECYCLE
+Sleep waits:         0
+Mutex waits:         0
+Join waits:          0
+Unknown waits:       0
+Suspensions:         0
+Other state returns: 0
+
+TASK 4: method
+----------------------------------------------
+EXECUTION STATISTICS
+Dispatches:          13
+Total VM cycles:     10469806
+Average cycles:      805369
+Minimum cycles:      455242
+Maximum cycles:      840648
+Execution share:     45.2%
+
+EXECUTION OUTCOMES
+Normal VM stops:     1
+Unhandled exceptions:0
+Ready/preemption returns: 12
+Voluntary yields:          0
+Time-slice expirations:    12
+Scheduler preemptions:     0
+External terminations:    0
+
+BLOCKING / LIFECYCLE
+Sleep waits:         0
+Mutex waits:         0
+Join waits:          0
+Unknown waits:       0
+Suspensions:         0
+Other state returns: 0
+
+========== SYSTEM TASK SUMMARY ==========
+Registered tasks:       5
+Total dispatches:       46
+Task owner changes:     44
+Total task VM cycles:   23186533
+Whole benchmark cycles: 23217454
+Non-task residual:      30921
+=========================================
+
+--- MEMORY PROFILE ---
+Total memory : 30720 -> 30720 bytes
+Used memory  : 12532 -> 12448 bytes
+Free memory  : 17844 -> 17928 bytes
+Used delta   : -84 bytes
+Free delta   : 84 bytes
+Fragmentation: 5 -> 15
+
+--- ALLOCATION EVENT PROFILE ---
+Successful allocations: 3001
+Free operations:        3005
+Reallocation calls:     0
+Allocation failures:    0
+Successful request bytes: 120012
+Live usable bytes:      12300 -> 12232
+Peak live usable bytes: 12352
+Block-walk usable:     12300 -> 12232 bytes
+---------------------------------
+
+========== MRUBY/C PROFILER ==========
+System clock:        84000000 Hz
+Total cycles:        23217454
+Execution time:      276398 us
+Total opcode fetches: 195679
+Average cycles/fetch: 118.65
+
+---------- OPCODE DISTRIBUTION ----------
+OP_NOP         | 0x00 | 16015 | 8.18%
+OP_MOVE        | 0x01 | 61020 | 31.18%
+OP_LOADI8      | 0x03 | 11 | 0.00%
+OP_LOADI_0     | 0x06 | 8 | 0.00%
+OP_LOADI_5     | 0x0B | 6 | 0.00%
+OP_LOADI16     | 0x0E | 19003 | 9.71%
+OP_GETCONST    | 0x1D | 20 | 0.01%
+OP_JMP         | 0x26 | 17515 | 8.95%
+OP_JMPNOT      | 0x28 | 19020 | 9.72%
+OP_SSEND       | 0x2F | 3000 | 1.53%
+OP_SEND        | 0x32 | 5 | 0.00%
+OP_SEND0       | 0x33 | 15 | 0.00%
+OP_ENTER       | 0x39 | 3000 | 1.53%
+OP_RETURN      | 0x3D | 3000 | 1.53%
+OP_RETNIL      | 0x40 | 5 | 0.00%
+OP_ADD         | 0x45 | 13000 | 6.64%
+OP_ADDI        | 0x46 | 3000 | 1.53%
+OP_ADDILV      | 0x49 | 19015 | 9.71%
+OP_LT          | 0x4E | 19020 | 9.72%
+OP_TDEF        | 0x6B | 1 | 0.00%
+
+---------- OPCODE CYCLE COST ----------
+Measurement: dispatch + handler execution
+OPCODE         | EXECUTIONS | TOTAL CYCLES |   AVG CYCLES | CYCLE SHARE
+OP_NOP         |    16015 | 224667 | 14.02 | 1.33%
+OP_MOVE        |    61020 | 4337751 | 71.08 | 25.73%
+OP_LOADI8      |       11 | 572 | 52.00 | 0.00%
+OP_LOADI_0     |        8 | 445 | 55.62 | 0.00%
+OP_LOADI_5     |        6 | 323 | 53.83 | 0.00%
+OP_LOADI16     |    19003 | 1083648 | 57.02 | 6.42%
+OP_GETCONST    |       20 | 18640 | 932.00 | 0.11%
+OP_JMP         |    17515 | 503573 | 28.75 | 2.98%
+OP_JMPNOT      |    19020 | 636649 | 33.47 | 3.77%
+OP_SSEND       |     3000 | 3231820 | 1077.27 | 19.17%
+OP_SEND        |        5 | 3721 | 744.20 | 0.02%
+OP_SEND0       |       15 | 6750 | 450.00 | 0.04%
+OP_ENTER       |     3000 | 622010 | 207.33 | 3.69%
+OP_RETURN      |     3000 | 2791353 | 930.45 | 16.56%
+OP_RETNIL      |        5 | 4009 | 801.80 | 0.02%
+OP_ADD         |    13000 | 526909 | 40.53 | 3.12%
+OP_ADDI        |     3000 | 117002 | 39.00 | 0.69%
+OP_ADDILV      |    19015 | 752554 | 39.57 | 4.46%
+OP_LT          |    19020 | 1992374 | 104.75 | 11.82%
+OP_TDEF        |        1 | 653 | 653.00 | 0.00%
+---------------------------------------
+Total measured opcode cycles: 16855423
+========================================

@@ -1,4 +1,0 @@
-../Core/mrubyc_src/c_proc.c:112:13:c_proc_call	4
-../Core/mrubyc_src/c_proc.c:96:13:c_proc_new	2
-../Core/mrubyc_src/c_proc.c:42:12:mrbc_proc_new	4
-../Core/mrubyc_src/c_proc.c:71:6:mrbc_proc_delete	3

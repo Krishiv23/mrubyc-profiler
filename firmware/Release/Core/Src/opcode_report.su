@@ -1,3 +1,0 @@
-../Core/Src/opcode_report.c:134:13:print_u64	48	static
-../Core/Src/opcode_report.c:149:13:print_x100	16	static
-../Core/Src/opcode_report.c:159:6:opcode_report	56	static

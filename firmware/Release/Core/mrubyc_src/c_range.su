@@ -1,9 +1,0 @@
-../Core/mrubyc_src/value.h:561:20:mrbc_decref	8	static
-../Core/mrubyc_src/c_range.c:158:13:c_range_exclude_end	16	static
-../Core/mrubyc_src/c_range.c:114:13:c_range_equal3	64	static
-../Core/mrubyc_src/c_range.c:170:13:c_range_inspect	104	static
-../Core/mrubyc_src/c_range.c:147:13:c_range_last	48	static
-../Core/mrubyc_src/c_range.c:137:13:c_range_first	48	static
-../Core/mrubyc_src/c_range.c:43:12:mrbc_range_new	56	static
-../Core/mrubyc_src/c_range.c:63:6:mrbc_range_delete	8	static
-../Core/mrubyc_src/c_range.c:96:5:mrbc_range_compare	16	static

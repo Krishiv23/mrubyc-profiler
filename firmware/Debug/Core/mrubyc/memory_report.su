@@ -1,2 +1,0 @@
-../Core/mrubyc/memory_report.c:17:6:mrbc_memory_report_start	8	static
-../Core/mrubyc/memory_report.c:23:6:mrbc_memory_report_finish	8	static

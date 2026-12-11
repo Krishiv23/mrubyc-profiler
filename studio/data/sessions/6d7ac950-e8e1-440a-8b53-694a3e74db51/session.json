@@ -1,0 +1,562 @@
+{
+  "schema_version": 1,
+  "metadata": {
+    "session_id": "6d7ac950-e8e1-440a-8b53-694a3e74db51",
+    "imported_at_utc": "2026-11-29T08:25:51.019209+00:00",
+    "workload_name": null,
+    "firmware_revision": null,
+    "target": null,
+    "notes": null
+  },
+  "source": {
+    "capture_filename": "five_task_arithmetic_2x.txt",
+    "capture_sha256": "bf4ca272b3e012187356304cd2cec5acb98288b1c680f6f35df71aa72f96306a",
+    "report_sha256": "e918a70e31f3cbe3f1e2b7f7e0fa4bef0e99ff65f70f529b8d010465704441c6",
+    "report_index": 1,
+    "start_line": 2,
+    "end_line": 230,
+    "duplicate_of": null,
+    "capture_format": "uart_text"
+  },
+  "wrapper_diagnostics": {
+    "wrapper_entries": 46,
+    "successful_matches": 46,
+    "unmatched_calls": 0,
+    "last_vm_argument": "0x20002744",
+    "registered_tcb": "0x200035b4",
+    "registered_vm": "0x200035dc"
+  },
+  "system": {
+    "registered_tasks": 5,
+    "total_dispatches": 46,
+    "task_owner_changes": 44,
+    "total_task_vm_cycles": 23186533,
+    "whole_benchmark_cycles": 23217454,
+    "non_task_residual_cycles": 30921
+  },
+  "tasks": [
+    {
+      "index": 0,
+      "name": "preempt_test",
+      "execution": {
+        "dispatches": 6,
+        "total_vm_cycles": 20193,
+        "average_cycles": 3365,
+        "minimum_cycles": 1268,
+        "maximum_cycles": 3806,
+        "execution_share_percent": 0.1
+      },
+      "outcomes": {
+        "normal_vm_stops": 1,
+        "unhandled_exceptions": 0,
+        "ready_preemption_returns": 5,
+        "voluntary_yields": 0,
+        "timeslice_expirations": 0,
+        "scheduler_preemption_requests": 5,
+        "external_terminations": 0
+      },
+      "lifecycle": {
+        "sleep_waits": 0,
+        "mutex_waits": 0,
+        "join_waits": 0,
+        "unknown_waits": 0,
+        "suspensions": 0,
+        "other_state_returns": 0
+      }
+    },
+    {
+      "index": 1,
+      "name": "yield_test",
+      "execution": {
+        "dispatches": 11,
+        "total_vm_cycles": 22479,
+        "average_cycles": 2043,
+        "minimum_cycles": 1243,
+        "maximum_cycles": 2135,
+        "execution_share_percent": 0.1
+      },
+      "outcomes": {
+        "normal_vm_stops": 1,
+        "unhandled_exceptions": 0,
+        "ready_preemption_returns": 10,
+        "voluntary_yields": 10,
+        "timeslice_expirations": 0,
+        "scheduler_preemption_requests": 0,
+        "external_terminations": 0
+      },
+      "lifecycle": {
+        "sleep_waits": 0,
+        "mutex_waits": 0,
+        "join_waits": 0,
+        "unknown_waits": 0,
+        "suspensions": 0,
+        "other_state_returns": 0
+      }
+    },
+    {
+      "index": 2,
+      "name": "arithmetic",
+      "execution": {
+        "dispatches": 12,
+        "total_vm_cycles": 9485246,
+        "average_cycles": 790437,
+        "minimum_cycles": 308518,
+        "maximum_cycles": 837172,
+        "execution_share_percent": 40.9
+      },
+      "outcomes": {
+        "normal_vm_stops": 1,
+        "unhandled_exceptions": 0,
+        "ready_preemption_returns": 11,
+        "voluntary_yields": 0,
+        "timeslice_expirations": 11,
+        "scheduler_preemption_requests": 0,
+        "external_terminations": 0
+      },
+      "lifecycle": {
+        "sleep_waits": 0,
+        "mutex_waits": 0,
+        "join_waits": 0,
+        "unknown_waits": 0,
+        "suspensions": 0,
+        "other_state_returns": 0
+      }
+    },
+    {
+      "index": 3,
+      "name": "control",
+      "execution": {
+        "dispatches": 4,
+        "total_vm_cycles": 3188809,
+        "average_cycles": 797202,
+        "minimum_cycles": 669835,
+        "maximum_cycles": 839681,
+        "execution_share_percent": 13.8
+      },
+      "outcomes": {
+        "normal_vm_stops": 1,
+        "unhandled_exceptions": 0,
+        "ready_preemption_returns": 3,
+        "voluntary_yields": 0,
+        "timeslice_expirations": 3,
+        "scheduler_preemption_requests": 0,
+        "external_terminations": 0
+      },
+      "lifecycle": {
+        "sleep_waits": 0,
+        "mutex_waits": 0,
+        "join_waits": 0,
+        "unknown_waits": 0,
+        "suspensions": 0,
+        "other_state_returns": 0
+      }
+    },
+    {
+      "index": 4,
+      "name": "method",
+      "execution": {
+        "dispatches": 13,
+        "total_vm_cycles": 10469806,
+        "average_cycles": 805369,
+        "minimum_cycles": 455242,
+        "maximum_cycles": 840648,
+        "execution_share_percent": 45.2
+      },
+      "outcomes": {
+        "normal_vm_stops": 1,
+        "unhandled_exceptions": 0,
+        "ready_preemption_returns": 12,
+        "voluntary_yields": 0,
+        "timeslice_expirations": 12,
+        "scheduler_preemption_requests": 0,
+        "external_terminations": 0
+      },
+      "lifecycle": {
+        "sleep_waits": 0,
+        "mutex_waits": 0,
+        "join_waits": 0,
+        "unknown_waits": 0,
+        "suspensions": 0,
+        "other_state_returns": 0
+      }
+    }
+  ],
+  "memory": {
+    "total_bytes_before": 30720,
+    "total_bytes_after": 30720,
+    "used_bytes_before": 12532,
+    "used_bytes_after": 12448,
+    "free_bytes_before": 17844,
+    "free_bytes_after": 17928,
+    "used_delta_bytes": -84,
+    "free_delta_bytes": 84,
+    "fragmentation_before": 5,
+    "fragmentation_after": 15
+  },
+  "allocation": {
+    "successful_allocations": 3001,
+    "free_operations": 3005,
+    "reallocation_calls": 0,
+    "allocation_failures": 0,
+    "successful_request_bytes": 120012,
+    "live_usable_bytes_before": 12300,
+    "live_usable_bytes_after": 12232,
+    "peak_live_usable_bytes": 12352,
+    "block_walk_usable_bytes_before": 12300,
+    "block_walk_usable_bytes_after": 12232
+  },
+  "execution": {
+    "system_clock_hz": 84000000,
+    "total_cycles": 23217454,
+    "execution_time_us": 276398,
+    "total_opcode_fetches": 195679,
+    "average_cycles_per_fetch": 118.65
+  },
+  "opcode_distribution": [
+    {
+      "name": "OP_NOP",
+      "opcode": 0,
+      "executions": 16015,
+      "execution_share_percent": 8.18
+    },
+    {
+      "name": "OP_MOVE",
+      "opcode": 1,
+      "executions": 61020,
+      "execution_share_percent": 31.18
+    },
+    {
+      "name": "OP_LOADI8",
+      "opcode": 3,
+      "executions": 11,
+      "execution_share_percent": 0.0
+    },
+    {
+      "name": "OP_LOADI_0",
+      "opcode": 6,
+      "executions": 8,
+      "execution_share_percent": 0.0
+    },
+    {
+      "name": "OP_LOADI_5",
+      "opcode": 11,
+      "executions": 6,
+      "execution_share_percent": 0.0
+    },
+    {
+      "name": "OP_LOADI16",
+      "opcode": 14,
+      "executions": 19003,
+      "execution_share_percent": 9.71
+    },
+    {
+      "name": "OP_GETCONST",
+      "opcode": 29,
+      "executions": 20,
+      "execution_share_percent": 0.01
+    },
+    {
+      "name": "OP_JMP",
+      "opcode": 38,
+      "executions": 17515,
+      "execution_share_percent": 8.95
+    },
+    {
+      "name": "OP_JMPNOT",
+      "opcode": 40,
+      "executions": 19020,
+      "execution_share_percent": 9.72
+    },
+    {
+      "name": "OP_SSEND",
+      "opcode": 47,
+      "executions": 3000,
+      "execution_share_percent": 1.53
+    },
+    {
+      "name": "OP_SEND",
+      "opcode": 50,
+      "executions": 5,
+      "execution_share_percent": 0.0
+    },
+    {
+      "name": "OP_SEND0",
+      "opcode": 51,
+      "executions": 15,
+      "execution_share_percent": 0.0
+    },
+    {
+      "name": "OP_ENTER",
+      "opcode": 57,
+      "executions": 3000,
+      "execution_share_percent": 1.53
+    },
+    {
+      "name": "OP_RETURN",
+      "opcode": 61,
+      "executions": 3000,
+      "execution_share_percent": 1.53
+    },
+    {
+      "name": "OP_RETNIL",
+      "opcode": 64,
+      "executions": 5,
+      "execution_share_percent": 0.0
+    },
+    {
+      "name": "OP_ADD",
+      "opcode": 69,
+      "executions": 13000,
+      "execution_share_percent": 6.64
+    },
+    {
+      "name": "OP_ADDI",
+      "opcode": 70,
+      "executions": 3000,
+      "execution_share_percent": 1.53
+    },
+    {
+      "name": "OP_ADDILV",
+      "opcode": 73,
+      "executions": 19015,
+      "execution_share_percent": 9.71
+    },
+    {
+      "name": "OP_LT",
+      "opcode": 78,
+      "executions": 19020,
+      "execution_share_percent": 9.72
+    },
+    {
+      "name": "OP_TDEF",
+      "opcode": 107,
+      "executions": 1,
+      "execution_share_percent": 0.0
+    }
+  ],
+  "opcode_cycle_cost": [
+    {
+      "name": "OP_NOP",
+      "executions": 16015,
+      "total_cycles": 224667,
+      "average_cycles": 14.02,
+      "cycle_share_percent": 1.33
+    },
+    {
+      "name": "OP_MOVE",
+      "executions": 61020,
+      "total_cycles": 4337751,
+      "average_cycles": 71.08,
+      "cycle_share_percent": 25.73
+    },
+    {
+      "name": "OP_LOADI8",
+      "executions": 11,
+      "total_cycles": 572,
+      "average_cycles": 52.0,
+      "cycle_share_percent": 0.0
+    },
+    {
+      "name": "OP_LOADI_0",
+      "executions": 8,
+      "total_cycles": 445,
+      "average_cycles": 55.62,
+      "cycle_share_percent": 0.0
+    },
+    {
+      "name": "OP_LOADI_5",
+      "executions": 6,
+      "total_cycles": 323,
+      "average_cycles": 53.83,
+      "cycle_share_percent": 0.0
+    },
+    {
+      "name": "OP_LOADI16",
+      "executions": 19003,
+      "total_cycles": 1083648,
+      "average_cycles": 57.02,
+      "cycle_share_percent": 6.42
+    },
+    {
+      "name": "OP_GETCONST",
+      "executions": 20,
+      "total_cycles": 18640,
+      "average_cycles": 932.0,
+      "cycle_share_percent": 0.11
+    },
+    {
+      "name": "OP_JMP",
+      "executions": 17515,
+      "total_cycles": 503573,
+      "average_cycles": 28.75,
+      "cycle_share_percent": 2.98
+    },
+    {
+      "name": "OP_JMPNOT",
+      "executions": 19020,
+      "total_cycles": 636649,
+      "average_cycles": 33.47,
+      "cycle_share_percent": 3.77
+    },
+    {
+      "name": "OP_SSEND",
+      "executions": 3000,
+      "total_cycles": 3231820,
+      "average_cycles": 1077.27,
+      "cycle_share_percent": 19.17
+    },
+    {
+      "name": "OP_SEND",
+      "executions": 5,
+      "total_cycles": 3721,
+      "average_cycles": 744.2,
+      "cycle_share_percent": 0.02
+    },
+    {
+      "name": "OP_SEND0",
+      "executions": 15,
+      "total_cycles": 6750,
+      "average_cycles": 450.0,
+      "cycle_share_percent": 0.04
+    },
+    {
+      "name": "OP_ENTER",
+      "executions": 3000,
+      "total_cycles": 622010,
+      "average_cycles": 207.33,
+      "cycle_share_percent": 3.69
+    },
+    {
+      "name": "OP_RETURN",
+      "executions": 3000,
+      "total_cycles": 2791353,
+      "average_cycles": 930.45,
+      "cycle_share_percent": 16.56
+    },
+    {
+      "name": "OP_RETNIL",
+      "executions": 5,
+      "total_cycles": 4009,
+      "average_cycles": 801.8,
+      "cycle_share_percent": 0.02
+    },
+    {
+      "name": "OP_ADD",
+      "executions": 13000,
+      "total_cycles": 526909,
+      "average_cycles": 40.53,
+      "cycle_share_percent": 3.12
+    },
+    {
+      "name": "OP_ADDI",
+      "executions": 3000,
+      "total_cycles": 117002,
+      "average_cycles": 39.0,
+      "cycle_share_percent": 0.69
+    },
+    {
+      "name": "OP_ADDILV",
+      "executions": 19015,
+      "total_cycles": 752554,
+      "average_cycles": 39.57,
+      "cycle_share_percent": 4.46
+    },
+    {
+      "name": "OP_LT",
+      "executions": 19020,
+      "total_cycles": 1992374,
+      "average_cycles": 104.75,
+      "cycle_share_percent": 11.82
+    },
+    {
+      "name": "OP_TDEF",
+      "executions": 1,
+      "total_cycles": 653,
+      "average_cycles": 653.0,
+      "cycle_share_percent": 0.0
+    }
+  ],
+  "total_measured_opcode_cycles": 16855423,
+  "opcode_cycle_measurement_scope": "dispatch + handler execution",
+  "diagnostics": {
+    "warnings": [],
+    "errors": [],
+    "checks": [
+      {
+        "code": "task_count",
+        "status": "passed",
+        "message": "Registered tasks: parsed 5, reported 5."
+      },
+      {
+        "code": "task_indices",
+        "status": "passed",
+        "message": "Task indices: [0, 1, 2, 3, 4]."
+      },
+      {
+        "code": "task_dispatch_sum",
+        "status": "passed",
+        "message": "Task dispatch total: calculated 46, reported 46."
+      },
+      {
+        "code": "task_vm_cycle_sum",
+        "status": "passed",
+        "message": "Task VM cycle total: calculated 23,186,533, reported 23,186,533."
+      },
+      {
+        "code": "whole_cycle_accounting",
+        "status": "passed",
+        "message": "Task cycles + residual = 23,217,454; reported total = 23,217,454."
+      },
+      {
+        "code": "wrapper_accounting",
+        "status": "passed",
+        "message": "Matched + unmatched = 46; entries = 46."
+      },
+      {
+        "code": "opcode_fetch_sum",
+        "status": "passed",
+        "message": "Opcode execution count: calculated 195,679, reported 195,679."
+      },
+      {
+        "code": "opcode_table_consistency",
+        "status": "passed",
+        "message": "Distribution entries: 20; cycle-cost entries: 20."
+      },
+      {
+        "code": "opcode_cycle_sum",
+        "status": "passed",
+        "message": "Measured opcode cycle total: calculated 16,855,423, reported 16,855,423."
+      },
+      {
+        "code": "used_memory_delta",
+        "status": "passed",
+        "message": "used_memory_delta: calculated -84; reported -84."
+      },
+      {
+        "code": "free_memory_delta",
+        "status": "passed",
+        "message": "free_memory_delta: calculated 84; reported 84."
+      },
+      {
+        "code": "live_memory_before",
+        "status": "passed",
+        "message": "Live memory before benchmark: event tracking = 12,300; block walk = 12,300."
+      },
+      {
+        "code": "live_memory_after",
+        "status": "passed",
+        "message": "Live memory after benchmark: event tracking = 12,232; block walk = 12,232."
+      },
+      {
+        "code": "average_cycles_per_fetch",
+        "status": "passed",
+        "message": "Calculated average: 118.6507; reported: 118.65."
+      },
+      {
+        "code": "execution_time",
+        "status": "passed",
+        "message": "Calculated execution time: 276398.26 us; reported: 276398 us."
+      }
+    ]
+  }
+}

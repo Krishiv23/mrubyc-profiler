@@ -1,4 +1,0 @@
-../Core/mrubyc/start_mrubyc.c:29:6:start_mrubyc	7
-../Core/mrubyc/start_mrubyc.c:107:5:mrbc_hal_write	1
-../Core/mrubyc/start_mrubyc.c:111:5:mrbc_hal_flush	1
-../Core/mrubyc/start_mrubyc.c:115:6:mrbc_hal_abort	1

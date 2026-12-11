@@ -1,0 +1,173 @@
+category,entity,metric,presence,baseline,candidate,delta,delta_percent,unit
+execution,,Whole benchmark cycles,common,18473433,23217454,4744021,25.680234962283404,cycles
+execution,,Execution time,common,219921,276398,56477,25.68058530108539,µs
+execution,,Opcode fetches,common,140679,195679,55000,39.0960982093987,count
+execution,,Average cycles per fetch,common,131.31,118.65,-12.659999999999997,-9.641306831162893,cycles/fetch
+execution,,Task VM cycles,common,18444629,23186533,4741904,25.708860828808213,cycles
+execution,,Non-task residual cycles,common,28804,30921,2117,7.349673656436606,cycles
+execution,,Measured opcode cycles,common,13885472,16855423,2969951,21.388909213889164,cycles
+opcode,OP_MOVE,Executions,common,41020,61020,20000,48.75670404680644,count
+opcode,OP_MOVE,Total measured cycles,common,2935446,4337751,1402305,47.77144597447884,cycles
+opcode,OP_MOVE,Average cycles,common,71.56,71.08,-0.480000000000004,-0.6707657909446674,cycles/execution
+opcode,OP_MOVE,Measured cycle share,common,21.14,25.73,4.59,21.7123935666982,percentage points
+opcode,OP_MOVE,Opcode fetch share,common,29.15,31.18,2.030000000000001,6.96397941680961,percentage points
+opcode,OP_SSEND,Executions,common,3000,3000,0,0.0,count
+opcode,OP_SSEND,Total measured cycles,common,3231940,3231820,-120,-0.0037129402154742973,cycles
+opcode,OP_SSEND,Average cycles,common,1077.31,1077.27,-0.03999999999996362,-0.0037129517037773362,cycles/execution
+opcode,OP_SSEND,Measured cycle share,common,23.27,19.17,-4.099999999999998,-17.619252256123755,percentage points
+opcode,OP_SSEND,Opcode fetch share,common,2.13,1.53,-0.5999999999999999,-28.169014084507037,percentage points
+opcode,OP_RETURN,Executions,common,3000,3000,0,0.0,count
+opcode,OP_RETURN,Total measured cycles,common,2791447,2791353,-94,-0.003367429150544502,cycles
+opcode,OP_RETURN,Average cycles,common,930.48,930.45,-0.029999999999972715,-0.0032241423781244854,cycles/execution
+opcode,OP_RETURN,Measured cycle share,common,20.1,16.56,-3.5400000000000027,-17.611940298507474,percentage points
+opcode,OP_RETURN,Opcode fetch share,common,2.13,1.53,-0.5999999999999999,-28.169014084507037,percentage points
+opcode,OP_LT,Executions,common,14020,19020,5000,35.66333808844508,count
+opcode,OP_LT,Total measured cycles,common,1476459,1992374,515915,34.942724450865214,cycles
+opcode,OP_LT,Average cycles,common,105.31,104.75,-0.5600000000000023,-0.5317633653024426,cycles/execution
+opcode,OP_LT,Measured cycle share,common,10.63,11.82,1.1899999999999995,11.194731890874877,percentage points
+opcode,OP_LT,Opcode fetch share,common,9.96,9.72,-0.2400000000000002,-2.4096385542168695,percentage points
+opcode,OP_LOADI16,Executions,common,14003,19003,5000,35.70663429265157,count
+opcode,OP_LOADI16,Total measured cycles,common,803244,1083648,280404,34.90894423114272,cycles
+opcode,OP_LOADI16,Average cycles,common,57.36,57.02,-0.3399999999999963,-0.5927475592747495,cycles/execution
+opcode,OP_LOADI16,Measured cycle share,common,5.78,6.42,0.6399999999999997,11.072664359861585,percentage points
+opcode,OP_LOADI16,Opcode fetch share,common,9.95,9.71,-0.23999999999999844,-2.4120603015075224,percentage points
+opcode,OP_ADDILV,Executions,common,14015,19015,5000,35.67606136282554,count
+opcode,OP_ADDILV,Total measured cycles,common,552518,752554,200036,36.20443134884294,cycles
+opcode,OP_ADDILV,Average cycles,common,39.42,39.57,0.14999999999999858,0.3805175038051714,cycles/execution
+opcode,OP_ADDILV,Measured cycle share,common,3.97,4.46,0.48999999999999977,12.342569269521404,percentage points
+opcode,OP_ADDILV,Opcode fetch share,common,9.96,9.71,-0.25,-2.51004016064257,percentage points
+opcode,OP_JMPNOT,Executions,common,14020,19020,5000,35.66333808844508,count
+opcode,OP_JMPNOT,Total measured cycles,common,476488,636649,160161,33.612808717113545,cycles
+opcode,OP_JMPNOT,Average cycles,common,33.98,33.47,-0.509999999999998,-1.5008828722778047,cycles/execution
+opcode,OP_JMPNOT,Measured cycle share,common,3.43,3.77,0.33999999999999986,9.912536443148683,percentage points
+opcode,OP_JMPNOT,Opcode fetch share,common,9.96,9.72,-0.2400000000000002,-2.4096385542168695,percentage points
+opcode,OP_ENTER,Executions,common,3000,3000,0,0.0,count
+opcode,OP_ENTER,Total measured cycles,common,621608,622010,402,0.06467098235543943,cycles
+opcode,OP_ENTER,Average cycles,common,207.2,207.33,0.13000000000002387,0.06274131274132427,cycles/execution
+opcode,OP_ENTER,Measured cycle share,common,4.47,3.69,-0.7799999999999998,-17.4496644295302,percentage points
+opcode,OP_ENTER,Opcode fetch share,common,2.13,1.53,-0.5999999999999999,-28.169014084507037,percentage points
+opcode,OP_ADD,Executions,common,8000,13000,5000,62.5,count
+opcode,OP_ADD,Total measured cycles,common,326417,526909,200492,61.422046033141655,cycles
+opcode,OP_ADD,Average cycles,common,40.8,40.53,-0.269999999999996,-0.6617647058823433,cycles/execution
+opcode,OP_ADD,Measured cycle share,common,2.35,3.12,0.77,32.76595744680851,percentage points
+opcode,OP_ADD,Opcode fetch share,common,5.68,6.64,0.96,16.901408450704224,percentage points
+opcode,OP_JMP,Executions,common,12515,17515,5000,39.95205753096284,count
+opcode,OP_JMP,Total measured cycles,common,363286,503573,140287,38.61613164283788,cycles
+opcode,OP_JMP,Average cycles,common,29.02,28.75,-0.2699999999999996,-0.9303928325292887,cycles/execution
+opcode,OP_JMP,Measured cycle share,common,2.61,2.98,0.3700000000000001,14.176245210727975,percentage points
+opcode,OP_JMP,Opcode fetch share,common,8.89,8.95,0.05999999999999872,0.6749156355455423,percentage points
+opcode,OP_NOP,Executions,common,11015,16015,5000,45.392646391284615,count
+opcode,OP_NOP,Total measured cycles,common,154413,224667,70254,45.49746459171184,cycles
+opcode,OP_NOP,Average cycles,common,14.01,14.02,0.009999999999999787,0.07137758743754309,cycles/execution
+opcode,OP_NOP,Measured cycle share,common,1.11,1.33,0.21999999999999997,19.819819819819813,percentage points
+opcode,OP_NOP,Opcode fetch share,common,7.82,8.18,0.35999999999999943,4.603580562659839,percentage points
+opcode,OP_ADDI,Executions,common,3000,3000,0,0.0,count
+opcode,OP_ADDI,Total measured cycles,common,117104,117002,-102,-0.08710206312337751,cycles
+opcode,OP_ADDI,Average cycles,common,39.03,39.0,-0.030000000000001137,-0.0768639508070744,cycles/execution
+opcode,OP_ADDI,Measured cycle share,common,0.84,0.69,-0.15000000000000002,-17.85714285714286,percentage points
+opcode,OP_ADDI,Opcode fetch share,common,2.13,1.53,-0.5999999999999999,-28.169014084507037,percentage points
+opcode,OP_GETCONST,Executions,common,20,20,0,0.0,count
+opcode,OP_GETCONST,Total measured cycles,common,18640,18640,0,0.0,cycles
+opcode,OP_GETCONST,Average cycles,common,932.0,932.0,0.0,0.0,cycles/execution
+opcode,OP_GETCONST,Measured cycle share,common,0.13,0.11,-0.020000000000000004,-15.384615384615389,percentage points
+opcode,OP_GETCONST,Opcode fetch share,common,0.01,0.01,0.0,0.0,percentage points
+opcode,OP_SEND0,Executions,common,15,15,0,0.0,count
+opcode,OP_SEND0,Total measured cycles,common,6750,6750,0,0.0,cycles
+opcode,OP_SEND0,Average cycles,common,450.0,450.0,0.0,0.0,cycles/execution
+opcode,OP_SEND0,Measured cycle share,common,0.04,0.04,0.0,0.0,percentage points
+opcode,OP_SEND0,Opcode fetch share,common,0.01,0.0,-0.01,-100.0,percentage points
+opcode,OP_RETNIL,Executions,common,5,5,0,0.0,count
+opcode,OP_RETNIL,Total measured cycles,common,3998,4009,11,0.2751375687843922,cycles
+opcode,OP_RETNIL,Average cycles,common,799.6,801.8,2.199999999999932,0.27513756878438367,cycles/execution
+opcode,OP_RETNIL,Measured cycle share,common,0.02,0.02,0.0,0.0,percentage points
+opcode,OP_RETNIL,Opcode fetch share,common,0.0,0.0,0.0,,percentage points
+opcode,OP_SEND,Executions,common,5,5,0,0.0,count
+opcode,OP_SEND,Total measured cycles,common,3721,3721,0,0.0,cycles
+opcode,OP_SEND,Average cycles,common,744.2,744.2,0.0,0.0,cycles/execution
+opcode,OP_SEND,Measured cycle share,common,0.02,0.02,0.0,0.0,percentage points
+opcode,OP_SEND,Opcode fetch share,common,0.0,0.0,0.0,,percentage points
+opcode,OP_TDEF,Executions,common,1,1,0,0.0,count
+opcode,OP_TDEF,Total measured cycles,common,653,653,0,0.0,cycles
+opcode,OP_TDEF,Average cycles,common,653.0,653.0,0.0,0.0,cycles/execution
+opcode,OP_TDEF,Measured cycle share,common,0.0,0.0,0.0,,percentage points
+opcode,OP_TDEF,Opcode fetch share,common,0.0,0.0,0.0,,percentage points
+opcode,OP_LOADI8,Executions,common,11,11,0,0.0,count
+opcode,OP_LOADI8,Total measured cycles,common,572,572,0,0.0,cycles
+opcode,OP_LOADI8,Average cycles,common,52.0,52.0,0.0,0.0,cycles/execution
+opcode,OP_LOADI8,Measured cycle share,common,0.0,0.0,0.0,,percentage points
+opcode,OP_LOADI8,Opcode fetch share,common,0.0,0.0,0.0,,percentage points
+opcode,OP_LOADI_0,Executions,common,8,8,0,0.0,count
+opcode,OP_LOADI_0,Total measured cycles,common,445,445,0,0.0,cycles
+opcode,OP_LOADI_0,Average cycles,common,55.62,55.62,0.0,0.0,cycles/execution
+opcode,OP_LOADI_0,Measured cycle share,common,0.0,0.0,0.0,,percentage points
+opcode,OP_LOADI_0,Opcode fetch share,common,0.0,0.0,0.0,,percentage points
+opcode,OP_LOADI_5,Executions,common,6,6,0,0.0,count
+opcode,OP_LOADI_5,Total measured cycles,common,323,323,0,0.0,cycles
+opcode,OP_LOADI_5,Average cycles,common,53.83,53.83,0.0,0.0,cycles/execution
+opcode,OP_LOADI_5,Measured cycle share,common,0.0,0.0,0.0,,percentage points
+opcode,OP_LOADI_5,Opcode fetch share,common,0.0,0.0,0.0,,percentage points
+task,arithmetic,Dispatches,common,6,12,6,100.0,count
+task,arithmetic,Total VM cycles,common,4743336,9485246,4741910,99.96993677023934,cycles
+task,arithmetic,Average dispatch cycles,common,790556,790437,-119,-0.015052697089137264,cycles/dispatch
+task,arithmetic,Execution share,common,25.7,40.9,15.2,59.143968871595334,percentage points
+task,arithmetic,Voluntary yields,common,0,0,0,,count
+task,arithmetic,Timeslice expirations,common,5,11,6,120.0,count
+task,arithmetic,Scheduler preemption requests,common,0,0,0,,count
+task,arithmetic,Sleep waits,common,0,0,0,,count
+task,arithmetic,Mutex waits,common,0,0,0,,count
+task,arithmetic,Join waits,common,0,0,0,,count
+task,control,Dispatches,common,4,4,0,0.0,count
+task,control,Total VM cycles,common,3188809,3188809,0,0.0,cycles
+task,control,Average dispatch cycles,common,797202,797202,0,0.0,cycles/dispatch
+task,control,Execution share,common,17.3,13.8,-3.5,-20.231213872832367,percentage points
+task,control,Voluntary yields,common,0,0,0,,count
+task,control,Timeslice expirations,common,3,3,0,0.0,count
+task,control,Scheduler preemption requests,common,0,0,0,,count
+task,control,Sleep waits,common,0,0,0,,count
+task,control,Mutex waits,common,0,0,0,,count
+task,control,Join waits,common,0,0,0,,count
+task,method,Dispatches,common,13,13,0,0.0,count
+task,method,Total VM cycles,common,10469865,10469806,-59,-0.0005635220702463691,cycles
+task,method,Average dispatch cycles,common,805374,805369,-5,-0.0006208295773143906,cycles/dispatch
+task,method,Execution share,common,56.8,45.2,-11.599999999999994,-20.422535211267597,percentage points
+task,method,Voluntary yields,common,0,0,0,,count
+task,method,Timeslice expirations,common,12,12,0,0.0,count
+task,method,Scheduler preemption requests,common,0,0,0,,count
+task,method,Sleep waits,common,0,0,0,,count
+task,method,Mutex waits,common,0,0,0,,count
+task,method,Join waits,common,0,0,0,,count
+task,preempt_test,Dispatches,common,6,6,0,0.0,count
+task,preempt_test,Total VM cycles,common,20204,20193,-11,-0.054444664422886556,cycles
+task,preempt_test,Average dispatch cycles,common,3367,3365,-2,-0.05940005940005939,cycles/dispatch
+task,preempt_test,Execution share,common,0.1,0.1,0.0,0.0,percentage points
+task,preempt_test,Voluntary yields,common,0,0,0,,count
+task,preempt_test,Timeslice expirations,common,0,0,0,,count
+task,preempt_test,Scheduler preemption requests,common,5,5,0,0.0,count
+task,preempt_test,Sleep waits,common,0,0,0,,count
+task,preempt_test,Mutex waits,common,0,0,0,,count
+task,preempt_test,Join waits,common,0,0,0,,count
+task,yield_test,Dispatches,common,11,11,0,0.0,count
+task,yield_test,Total VM cycles,common,22415,22479,64,0.28552308721838054,cycles
+task,yield_test,Average dispatch cycles,common,2037,2043,6,0.29455081001472755,cycles/dispatch
+task,yield_test,Execution share,common,0.1,0.1,0.0,0.0,percentage points
+task,yield_test,Voluntary yields,common,10,10,0,0.0,count
+task,yield_test,Timeslice expirations,common,0,0,0,,count
+task,yield_test,Scheduler preemption requests,common,0,0,0,,count
+task,yield_test,Sleep waits,common,0,0,0,,count
+task,yield_test,Mutex waits,common,0,0,0,,count
+task,yield_test,Join waits,common,0,0,0,,count
+memory,,Used heap after run,common,12448,12448,0,0.0,bytes
+memory,,Free heap after run,common,17928,17928,0,0.0,bytes
+memory,,Peak live usable bytes,common,12352,12352,0,0.0,bytes
+memory,,Live usable bytes after run,common,12232,12232,0,0.0,bytes
+memory,,Successful allocations,common,3001,3001,0,0.0,count
+memory,,Free operations,common,3005,3005,0,0.0,count
+memory,,Reallocation calls,common,0,0,0,,count
+memory,,Allocation failures,common,0,0,0,,count
+memory,,Successful request bytes,common,120012,120012,0,0.0,bytes
+memory,,Reported fragmentation after run,common,15,15,0,0.0,reported units
+scheduler,,Dispatches,common,40,46,6,15.0,count
+scheduler,,Task owner changes,common,38,44,6,15.789473684210526,count
+scheduler,,Voluntary yields,common,10,10,0,0.0,count
+scheduler,,Timeslice expirations,common,20,26,6,30.0,count
+scheduler,,Scheduler preemption requests,common,5,5,0,0.0,count

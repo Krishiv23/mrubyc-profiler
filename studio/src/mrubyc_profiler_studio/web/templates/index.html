@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>mruby/c Profiler Studio</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="application">
+
+    <header class="titlebar">
+        <div class="application-name">mruby/c Profiler Studio</div>
+        <div class="connection-state">
+            <span class="state-indicator"></span>
+            LOCAL
+        </div>
+    </header>
+
+    <nav class="menubar" aria-label="Application menu">
+        <button>File</button>
+        <button>Session</button>
+        <button>Workloads</button>
+        <button>Analysis</button>
+        <button>Help</button>
+    </nav>
+
+    <div class="toolbar">
+        <button id="refresh-sessions" title="Refresh session list">
+            ↻ Refresh
+        </button>
+        <span class="toolbar-separator"></span>
+        <span class="toolbar-label">Profiling sessions</span>
+        <span class="toolbar-spacer"></span>
+        <span id="session-count">0 sessions</span>
+    </div>
+
+    <nav class="modulebar" aria-label="Analysis modules">
+        <button class="module-tab active" data-view="overview">
+            Overview
+        </button>
+        <button class="module-tab" data-view="opcodes">Opcodes</button>
+        <button class="module-tab" data-view="tasks">Tasks</button>
+        <button class="module-tab" data-view="memory">Memory</button>
+        <button class="module-tab" data-view="scheduler">Scheduler</button>
+        <button class="module-tab" data-view="compare">Compare</button>
+    </nav>
+
+    <main class="main-area">
+
+        <aside class="session-panel">
+            <div class="panel-heading">
+                <span>SESSIONS</span>
+                <span class="panel-heading-right">LOCAL</span>
+            </div>
+
+            <div class="session-list" id="session-list">
+                <div class="loading-message">Loading sessions...</div>
+            </div>
+
+            <div class="sidebar-footer">
+                Session storage
+                <div>studio/data/sessions/</div>
+            </div>
+        </aside>
+
+        <section class="workspace">
+
+            <div class="workspace-toolbar">
+                <div class="breadcrumb" id="workspace-title">
+                    Overview
+                </div>
+                <div class="workspace-info" id="workspace-info">
+                    No session selected
+                </div>
+            </div>
+
+            <div class="workspace-content" id="workspace-content">
+                <div class="welcome-panel">
+                    <div class="welcome-title">
+                        No profiling session selected
+                    </div>
+                    <p>
+                        Select an imported UART profiling session from
+                        the session browser.
+                    </p>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <footer class="statusbar">
+        <span id="status-message">Ready</span>
+        <span class="status-spacer"></span>
+        <span>mruby/c Profiler Studio</span>
+        <span class="status-divider">|</span>
+        <span>Offline analysis</span>
+    </footer>
+
+</div>
+
+<script src="/static/analysis_views.js"></script>
+<script src="/static/comparison_views.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

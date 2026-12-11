@@ -1,0 +1,19 @@
+.venv/
+
+# STM32CubeIDE generated build directories
+firmware/Debug/
+firmware/Release/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+
+# Editor backups
+*.bak
+
+
+# Local Eclipse project wrapper and development notes
+/.project
+/research-questions.md

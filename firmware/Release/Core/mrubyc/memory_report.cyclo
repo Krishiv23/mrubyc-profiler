@@ -1,2 +1,0 @@
-../Core/mrubyc/memory_report.c:23:6:mrbc_memory_report_start	1
-../Core/mrubyc/memory_report.c:34:6:mrbc_memory_report_finish	1

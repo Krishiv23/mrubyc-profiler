@@ -1,7 +1,0 @@
-../Core/mrubyc/task_profiler.c:64:6:mrbc_task_profiler_init	1
-../Core/mrubyc/task_profiler.c:87:5:mrbc_task_profiler_register	5
-../Core/mrubyc/task_profiler.c:117:12:find_task_index	3
-../Core/mrubyc/task_profiler.c:133:13:record_outcome	11
-../Core/mrubyc/task_profiler.c:213:5:__wrap_mrbc_vm_run	8
-../Core/mrubyc/task_profiler.c:282:13:print_u64	2
-../Core/mrubyc/task_profiler.c:303:6:mrbc_task_profiler_report	9
