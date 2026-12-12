@@ -17,3 +17,6 @@ __pycache__/
 # Local Eclipse project wrapper and development notes
 /.project
 /research-questions.md
+
+# Local STM32CubeIDE preferences
+/firmware/.settings/

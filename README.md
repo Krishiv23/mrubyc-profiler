@@ -95,18 +95,24 @@ Run the test suite:
         mrubyc_src/   mruby/c runtime and instrumentation changes
       Drivers/        CMSIS and STM32 HAL components
 
+    docs/
+      experiments/   Experimental methodology and results
+
     profiler_capture/
-      experiments/   Archived benchmark variants
-      *.txt          Raw profiler captures
+      experiments/   Archived benchmark workload sources
 
     studio/
       src/            Profiler Studio application
       tests/          Parser, session and comparison tests
-      data/           Sample sessions, reports and comparisons
+      data/
+        sessions/     Imported sessions and source captures
+        comparisons/ Saved comparison records
 
 ## Experimental data and limitations
 
 The included arithmetic experiment compares a 5,000-iteration workload against a 10,000-iteration workload. The archived candidate and baseline sources are kept separately under `profiler_capture/experiments/arithmetic_2x/`.
+
+The experiment methodology, results and limitations are documented in `docs/experiments/arithmetic-workload-scaling.md`. Raw UART captures are retained with their imported session records under `studio/data/sessions/`.
 
 The saved experiment is based on individual captures, not repeated statistical trials. It should be treated as an initial measurement, not evidence of statistically established performance improvement or scaling.
 

@@ -48,7 +48,9 @@ Run the test suite:
 
 ## Data directories
 
-- data/sessions/: Imported profiling sessions.
-- data/comparisons/: Saved session comparisons.
-- data/exports/: Exported analysis results.
-- data/presentation/: Example experiment reports.
+- `data/sessions/`: Imported profiling sessions and their source UART captures.
+- `data/comparisons/`: Saved session comparisons.
+
+Comparison exports are generated on demand by the API in JSON or CSV format; they are not maintained as separate repository files.
+
+The documented arithmetic workload experiment is available at `../docs/experiments/arithmetic-workload-scaling.md`.
