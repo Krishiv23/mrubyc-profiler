@@ -51,6 +51,7 @@ struct MRBC_ALLOC_EVENT_STATS {
     unsigned int frees;
     unsigned int reallocations;
     unsigned int failures;
+    unsigned int accounting_errors;
 
     unsigned int successful_requested_bytes;
 

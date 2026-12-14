@@ -86,6 +86,15 @@ void mrbc_memory_report_finish(void)
     printf("Peak live usable bytes: %u\r\n",
            events_after.peak_usable_bytes);
 
+    printf("Accounting errors:     %u\r\n",
+           events_after.accounting_errors -
+           events_before.accounting_errors);
+
+    printf("Live accounting check: %s\r\n",
+           events_after.live_usable_bytes == walked_after
+           ? "PASS"
+           : "MISMATCH");
+
     //mod
     printf("Block-walk usable:     %u -> %u bytes\r\n",
            walked_before, walked_after);

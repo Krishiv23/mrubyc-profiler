@@ -254,6 +254,15 @@ static struct MRBC_ALLOC_PROF alloc_prof = {0, 0, 0};
 //mod
 static struct MRBC_ALLOC_EVENT_STATS alloc_event_stats = {0};
 
+static void alloc_profile_subtract_live(unsigned int amount)
+{
+    if (alloc_event_stats.live_usable_bytes >= amount) {
+        alloc_event_stats.live_usable_bytes -= amount;
+    } else {
+        alloc_event_stats.accounting_errors++;
+        alloc_event_stats.live_usable_bytes = 0;
+    }
+}
 
 static void alloc_profile_record_alloc(
     unsigned int requested,
@@ -274,13 +283,8 @@ static void alloc_profile_record_alloc(
 
 static void alloc_profile_record_free(unsigned int usable)
 {
-    alloc_event_stats.frees++;
-
-    if (alloc_event_stats.live_usable_bytes >= usable) {
-        alloc_event_stats.live_usable_bytes -= usable;
-    } else {
-        alloc_event_stats.live_usable_bytes = 0;
-    }
+	alloc_event_stats.frees++;
+	alloc_profile_subtract_live(usable);
 }
 
 
@@ -297,11 +301,7 @@ static void alloc_profile_record_resize(
     } else {
         unsigned int reduction = old_usable - new_usable;
 
-        if (alloc_event_stats.live_usable_bytes >= reduction) {
-            alloc_event_stats.live_usable_bytes -= reduction;
-        } else {
-            alloc_event_stats.live_usable_bytes = 0;
-        }
+        alloc_profile_subtract_live(reduction);
     }
 
     if (alloc_event_stats.live_usable_bytes >
@@ -572,7 +572,14 @@ void mrbc_init_alloc(void *ptr, unsigned int size)
   used_block->size = sentinel_size | 0x01;	// flag prev=0, used=1
   SET_VM_ID( used_block, 0xff );
 
-  add_free_block( memory_pool, free_block );
+  add_free_block(memory_pool, free_block);
+
+  /*
+   * A newly initialized memory pool starts a new
+   * allocation profiling lifetime.
+   */
+  memset(&alloc_event_stats, 0, sizeof(alloc_event_stats));
+
 }
 
 
@@ -736,6 +743,12 @@ void * mrbc_raw_alloc_no_free(unsigned int size)
     prev = tail;
     tail = PHYS_NEXT(tail);
   } while( PHYS_NEXT(tail) < BPOOL_END(pool) );
+  /*
+   * The terminal used block may already contain earlier
+   * no-free allocations. Record its current usable size.
+   */
+  unsigned int old_tail_usable =
+      BLOCK_SIZE(tail) - sizeof(USED_BLOCK);
 
   // can resize it block?
   if( IS_USED_BLOCK(prev) ) goto FALLBACK;
@@ -768,14 +781,22 @@ void * mrbc_raw_alloc_no_free(unsigned int size)
   void *result =
       (uint8_t *)tail + sizeof(USED_BLOCK);
 
-  alloc_profile_record_alloc(
-      size,
-      BLOCK_SIZE(tail) - sizeof(USED_BLOCK));
+  /*
+   * no_free extends the existing terminal block.
+   * Record only the newly added usable bytes.
+   */
+  unsigned int new_tail_usable =
+      BLOCK_SIZE(tail) - sizeof(USED_BLOCK);
+
+  unsigned int added_usable =
+      new_tail_usable - old_tail_usable;
+
+  alloc_profile_record_alloc(size, added_usable);
 
   return result;
 
  FALLBACK:
-  return mrbc_raw_alloc(alloc_size);
+  return mrbc_raw_alloc(size);
 }
 
 
