@@ -251,6 +251,8 @@ static struct MRBC_ALLOC_PROF alloc_prof = {0, 0, 0};
 /***** Local functions ******************************************************/
 //================================================================
 /* Allocation event profiling */
+
+#if MRBC_ENABLE_ALLOC_EVENT_PROFILING
 //mod
 static struct MRBC_ALLOC_EVENT_STATS alloc_event_stats = {0};
 
@@ -335,6 +337,8 @@ void mrbc_alloc_event_profile_sync_live(void)
     alloc_event_stats.live_usable_bytes = live;
     alloc_event_stats.peak_usable_bytes = live;
 }
+
+#endif /* MRBC_ENABLE_ALLOC_EVENT_PROFILING */
 //--
 
 /*! Number of leading zeros. 16bit version.
@@ -578,8 +582,9 @@ void mrbc_init_alloc(void *ptr, unsigned int size)
    * A newly initialized memory pool starts a new
    * allocation profiling lifetime.
    */
-  memset(&alloc_event_stats, 0, sizeof(alloc_event_stats));
-
+#if MRBC_ENABLE_ALLOC_EVENT_PROFILING
+    memset(&alloc_event_stats, 0, sizeof(alloc_event_stats));
+#endif
 }
 
 
@@ -661,8 +666,9 @@ void * mrbc_raw_alloc(unsigned int size)
     target = target->next_free;
   }
 
+#if MRBC_ENABLE_ALLOC_EVENT_PROFILING
   alloc_event_stats.failures++;
-
+#endif
   // else out of memory
 #if defined(MRBC_OUT_OF_MEMORY)
   MRBC_OUT_OF_MEMORY();
@@ -716,9 +722,11 @@ void * mrbc_raw_alloc(unsigned int size)
   void *result =
       (uint8_t *)target + sizeof(USED_BLOCK);
 
+#if MRBC_ENABLE_ALLOC_EVENT_PROFILING
   alloc_profile_record_alloc(
-      size,
-      BLOCK_SIZE(target) - sizeof(USED_BLOCK));
+    size,
+    BLOCK_SIZE(target) - sizeof(USED_BLOCK));
+#endif
 
   return result;
 }
@@ -791,7 +799,9 @@ void * mrbc_raw_alloc_no_free(unsigned int size)
   unsigned int added_usable =
       new_tail_usable - old_tail_usable;
 
+#if MRBC_ENABLE_ALLOC_EVENT_PROFILING
   alloc_profile_record_alloc(size, added_usable);
+#endif
 
   return result;
 
@@ -920,7 +930,9 @@ void mrbc_raw_free(void *ptr)
   add_free_block( pool, target );
 
   //mod
+#if MRBC_ENABLE_ALLOC_EVENT_PROFILING
   alloc_profile_record_free(usable);
+#endif
 
   alloc_profile();
 }
@@ -937,7 +949,9 @@ void mrbc_raw_free(void *ptr)
 void * mrbc_raw_realloc(void *ptr, unsigned int size)
 {
   //mod
+#if MRBC_ENABLE_ALLOC_EVENT_PROFILING
   alloc_event_stats.reallocations++;
+#endif
 
   if( ptr == NULL ) {
     return mrbc_raw_alloc(size);
@@ -981,10 +995,13 @@ void * mrbc_raw_realloc(void *ptr, unsigned int size)
     SET_PREV_USED(next);
     alloc_profile();
     //mod
+#if MRBC_ENABLE_ALLOC_EVENT_PROFILING
     alloc_profile_record_resize(
         size,
         old_usable,
         BLOCK_SIZE(target) - sizeof(USED_BLOCK));
+#endif
+
     return ptr;
   }
 
@@ -999,10 +1016,13 @@ void * mrbc_raw_realloc(void *ptr, unsigned int size)
   alloc_profile();
 
   //mod
+#if MRBC_ENABLE_ALLOC_EVENT_PROFILING
   alloc_profile_record_resize(
       size,
       old_usable,
       BLOCK_SIZE(target) - sizeof(USED_BLOCK));
+#endif
+
   return ptr;
 
 

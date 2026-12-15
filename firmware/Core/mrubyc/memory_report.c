@@ -1,45 +1,70 @@
 /*
  * memory_report.c
  *
- *  Created on: Nov 20, 2026
- *      Author: zuflucht
+ * Created on: Nov 20, 2026
+ * Author: zuflucht
  */
 
-
 #include <stdio.h>
+
+#include "../mrubyc_src/profiler_config.h"
 #include "../mrubyc_src/alloc.h"
 #include "memory_report.h"
 
+#if MRBC_ENABLE_MEMORY_REPORT
+
+/* Ordinary memory statistics */
 static struct MRBC_ALLOC_STATISTICS before;
 static struct MRBC_ALLOC_STATISTICS after;
+
+/* Block-walk validation */
+static unsigned int walked_before;
+static unsigned int walked_after;
+
+/* Allocation event statistics */
+#if MRBC_ENABLE_ALLOC_EVENT_PROFILING
+
 static struct MRBC_ALLOC_EVENT_STATS events_before;
 static struct MRBC_ALLOC_EVENT_STATS events_after;
 
-//mod
-static unsigned int walked_before;
-static unsigned int walked_after;
+#endif
 
 
 void mrbc_memory_report_start(void)
 {
-	mrbc_alloc_statistics(&before);
+    /* Capture initial memory state. */
+    mrbc_alloc_statistics(&before);
 
-	mrbc_alloc_event_profile_sync_live();
-	mrbc_alloc_event_profile_get(&events_before);
+    /* Capture allocation-event baseline. */
+#if MRBC_ENABLE_ALLOC_EVENT_PROFILING
 
-	walked_before = mrbc_alloc_calculate_live_usable_bytes();
+    mrbc_alloc_event_profile_sync_live();
+    mrbc_alloc_event_profile_get(&events_before);
+
+#endif
+
+    /* Independent block-walk measurement. */
+    walked_before = mrbc_alloc_calculate_live_usable_bytes();
 }
 
 
 void mrbc_memory_report_finish(void)
 {
-	//mod
-	walked_after = mrbc_alloc_calculate_live_usable_bytes();
-	//--
+    /* Capture final block-walk measurement. */
+    walked_after = mrbc_alloc_calculate_live_usable_bytes();
 
+    /* Capture final memory state. */
     mrbc_alloc_statistics(&after);
 
+#if MRBC_ENABLE_ALLOC_EVENT_PROFILING
+
     mrbc_alloc_event_profile_get(&events_after);
+
+#endif
+
+    /* -------------------------------------------------
+     * General memory report
+     * ------------------------------------------------- */
 
     printf("\r\n--- MEMORY PROFILE ---\r\n");
 
@@ -60,6 +85,13 @@ void mrbc_memory_report_finish(void)
 
     printf("Fragmentation: %u -> %u\r\n",
            before.fragmentation, after.fragmentation);
+
+
+    /* -------------------------------------------------
+     * Allocation event report
+     * ------------------------------------------------- */
+
+#if MRBC_ENABLE_ALLOC_EVENT_PROFILING
 
     printf("\r\n--- ALLOCATION EVENT PROFILE ---\r\n");
 
@@ -95,9 +127,17 @@ void mrbc_memory_report_finish(void)
            ? "PASS"
            : "MISMATCH");
 
-    //mod
+#endif /* MRBC_ENABLE_ALLOC_EVENT_PROFILING */
+
+
+    /* -------------------------------------------------
+     * Independent block-walk report
+     * ------------------------------------------------- */
+
     printf("Block-walk usable:     %u -> %u bytes\r\n",
            walked_before, walked_after);
 
     printf("---------------------------------\r\n");
 }
+
+#endif /* MRBC_ENABLE_MEMORY_REPORT */

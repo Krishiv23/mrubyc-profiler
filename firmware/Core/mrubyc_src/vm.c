@@ -33,7 +33,7 @@
 
 
 /***** Macros ***************************************************************/
-#define MRBC_ENABLE_OPCODE_COUNTING 1
+
 
 /***** Typedefs *************************************************************/
 /***** Function prototypes **************************************************/
@@ -41,7 +41,9 @@
 //! for getting the VM ID
 static uint16_t free_vm_bitmap[MAX_VM_COUNT / 16 + 1];
 // for op code counting
+#if MRBC_ENABLE_OPCODE_COUNTING
 volatile uint32_t mrbc_opcode_fetch_count[256] = {0};
+#endif
 
 /***** Global variables *****************************************************/
 /***** Signal catching functions ********************************************/
@@ -3315,6 +3317,8 @@ int mrbc_vm_run( mrbc_vm *vm )
 #if MRBC_ENABLE_OPCODE_CYCLE_PROFILING
     mrbc_opcode_cycle_count[op] +=
         (uint32_t)(MRBC_OPCODE_CYCLE_NOW() - opcode_start_cycles);
+
+    mrbc_opcode_cycle_sample_count[op]++;
 #endif
 
 #undef EXT

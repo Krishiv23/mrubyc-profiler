@@ -132,9 +132,11 @@ inline static void preempt_running_task(void)
   for( mrbc_tcb *t = q_ready_; t != NULL; t = t->next ) {
     if( t->state == TASKSTATE_RUNNING ) {
     	t->vm.flag_preemption = 1;
+#if MRBC_ENABLE_SCHEDULER_PROFILING
     	mrbc_task_profiler_record_scheduler_event(
-    	    t, MRBC_PROFILE_EVENT_PREEMPTION
+    			t, MRBC_PROFILE_EVENT_PREEMPTION
     	);
+#endif
     }
   }
 }
@@ -158,9 +160,12 @@ void mrbc_tick(void)
     tcb->timeslice--;
     if( tcb->timeslice == 0 ) {
     	tcb->vm.flag_preemption = 1;
+
+    	#if MRBC_ENABLE_SCHEDULER_PROFILING
     	mrbc_task_profiler_record_scheduler_event(
     	    tcb, MRBC_PROFILE_EVENT_TIMESLICE
     	);
+    	#endif
     }
   }
 
@@ -579,7 +584,9 @@ void mrbc_wakeup_task(mrbc_tcb *tcb)
 */
 void mrbc_relinquish(mrbc_tcb *tcb)
 {
-  mrbc_task_profiler_record_scheduler_event( tcb, MRBC_PROFILE_EVENT_YIELD );
+#if MRBC_ENABLE_SCHEDULER_PROFILING
+	mrbc_task_profiler_record_scheduler_event(tcb, MRBC_PROFILE_EVENT_YIELD);
+#endif
   tcb->timeslice          = 0;
   tcb->vm.flag_preemption = 1;
 }

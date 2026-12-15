@@ -18,6 +18,7 @@
 #define MRBC_OPCODE_CYCLE_NOW() ((uint32_t)DWT->CYCCNT)
 
 extern uint32_t mrbc_opcode_cycle_count[256];
+extern uint32_t mrbc_opcode_cycle_sample_count[256];
 
 void mrbc_opcode_cycle_profiler_reset(void);
 

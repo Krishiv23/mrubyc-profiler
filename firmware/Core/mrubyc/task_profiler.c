@@ -8,6 +8,8 @@
 
 #include "task_profiler.h"
 
+#if MRBC_ENABLE_TASK_PROFILING
+
 #define TASK_PROFILER_MAX_TASKS 8
 
 typedef struct {
@@ -35,9 +37,11 @@ typedef struct {
     uint32_t suspension_count;
     uint32_t other_state_count;
 
+#if MRBC_ENABLE_SCHEDULER_PROFILING
     uint32_t voluntary_yield_count;
     uint32_t timeslice_expiration_count;
     uint32_t scheduler_preemption_count;
+#endif
 
 } task_stat_t;
 
@@ -129,6 +133,8 @@ static int find_task_index(mrbc_vm *vm)
     return -1;
 }
 
+#if MRBC_ENABLE_SCHEDULER_PROFILING
+
 void mrbc_task_profiler_record_scheduler_event(
     mrbc_tcb *tcb,
     uint8_t event
@@ -165,6 +171,8 @@ void mrbc_task_profiler_record_scheduler_event(
         return;
     }
 }
+
+#endif /* MRBC_ENABLE_SCHEDULER_PROFILING */
 
 /* ---------------------------------------------------------
  * Record execution outcome
@@ -465,14 +473,18 @@ void mrbc_task_profiler_report(uint32_t benchmark_cycles)
         printf("Ready/preemption returns: %lu\r\n",
                (unsigned long)stat->ready_return_count);
 
+#if MRBC_ENABLE_SCHEDULER_PROFILING
+
         printf("Voluntary yields:          %lu\r\n",
-               (unsigned long)stat->voluntary_yield_count);
+        		(unsigned long)stat->voluntary_yield_count);
 
         printf("Time-slice expirations:    %lu\r\n",
-               (unsigned long)stat->timeslice_expiration_count);
+        		(unsigned long)stat->timeslice_expiration_count);
 
         printf("Scheduler preemptions:     %lu\r\n",
-               (unsigned long)stat->scheduler_preemption_count);
+        		(unsigned long)stat->scheduler_preemption_count);
+
+#endif
 
         printf("External terminations:    %lu\r\n",
                (unsigned long)stat->external_termination_count);
@@ -529,3 +541,5 @@ void mrbc_task_profiler_report(uint32_t benchmark_cycles)
     printf("\r\n");
     printf("=========================================\r\n");
 }
+
+#endif /* MRBC_ENABLE_TASK_PROFILING */

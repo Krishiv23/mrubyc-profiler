@@ -43,9 +43,12 @@ struct MRBC_ALLOC_STATISTICS {
   unsigned int fragmentation;	//!< returns memory fragmentation count.
 };
 
+#include "profiler_config.h"
+
 /*!@brief
   Profiler alloc event status
 */
+#if MRBC_ENABLE_ALLOC_EVENT_PROFILING
 struct MRBC_ALLOC_EVENT_STATS {
     unsigned int allocations;
     unsigned int frees;
@@ -68,6 +71,8 @@ struct MRBC_ALLOC_PROF {
   unsigned long max;
   unsigned long min;
 };
+
+#endif
 
 
 struct VM;
@@ -170,11 +175,14 @@ static inline int mrbc_get_vm_id(void *ptr) {
 #endif	// MRBC_ALLOC_LIBC
 //@endcond
 
+#if MRBC_ENABLE_ALLOC_EVENT_PROFILING
+void mrbc_alloc_event_profile_sync_live(void);
+
 void mrbc_alloc_event_profile_get(
     struct MRBC_ALLOC_EVENT_STATS *ret);
 
 void mrbc_alloc_event_profile_reset_peak(void);
-
+#endif
 
 #ifdef __cplusplus
 }

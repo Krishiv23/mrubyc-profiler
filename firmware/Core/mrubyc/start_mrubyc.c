@@ -4,6 +4,7 @@
 #include "../mrubyc_src/mrubyc.h"
 #include "opcode_cycle_profiler.h"
 #include "task_profiler.h"
+#include "../mrubyc_src/profiler_config.h"
 
 
 extern const uint8_t bench_arithmetic[];
@@ -12,7 +13,9 @@ extern const uint8_t bench_method[];
 extern const uint8_t bench_yield[];
 extern const uint8_t bench_preempt[];
 
+#if MRBC_ENABLE_OPCODE_COUNTING
 extern volatile uint32_t mrbc_opcode_fetch_count[256];
+#endif
 
 volatile uint32_t benchmark_cycles = 0;
 volatile int benchmark_status = 0;
@@ -32,7 +35,9 @@ void start_mrubyc( void )
 
   // ユーザ定義メソッドの登録
   //mrbc_define_method(0, 0, "led_write", c_led_write);
+#if MRBC_ENABLE_TASK_PROFILING
   mrbc_task_profiler_init();
+#endif
 
   // Register two tasks with different workloads.
   mrbc_tcb *task0 = mrbc_create_task(bench_arithmetic, NULL);
@@ -41,6 +46,7 @@ void start_mrubyc( void )
   mrbc_tcb *task3 = mrbc_create_task(bench_yield, NULL);
   mrbc_tcb *task4 = mrbc_create_task(bench_preempt, NULL);
 
+#if MRBC_ENABLE_TASK_PROFILING
   if (task4 != NULL) {
       mrbc_set_task_name(task4, "preempt_test");
       mrbc_task_profiler_register(task4);
@@ -66,12 +72,18 @@ void start_mrubyc( void )
        mrbc_task_profiler_register(task2);
    }
 
+#endif /* MRBC_ENABLE_TASK_PROFILING */
+
+#if MRBC_ENABLE_MEMORY_REPORT
   mrbc_memory_report_start();
+#endif
 
   // Clear provious profile data.
-  for( int i=0; i < 256; i++) {
-	  mrbc_opcode_fetch_count[i] = 0;
+#if MRBC_ENABLE_OPCODE_COUNTING
+  for (int i = 0; i < 256; i++) {
+      mrbc_opcode_fetch_count[i] = 0;
   }
+#endif
 
 #if MRBC_ENABLE_OPCODE_CYCLE_PROFILING
     mrbc_opcode_cycle_profiler_reset();
@@ -84,8 +96,13 @@ void start_mrubyc( void )
   benchmark_status = mrbc_run();
 
   benchmark_cycles = mrbc_profiler_stop();
+#if MRBC_ENABLE_TASK_PROFILING
   mrbc_task_profiler_report(benchmark_cycles);
+#endif
+
+#if MRBC_ENABLE_MEMORY_REPORT
   mrbc_memory_report_finish();
+#endif
 
   opcode_report(benchmark_cycles);
 }
