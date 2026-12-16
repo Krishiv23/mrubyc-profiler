@@ -1,0 +1,94 @@
+MRUBYC-PROFILER STM32CUBEIDE BUILD MATRIX
+Started: 2026-12-16T16:38:38
+Repository: /home/zuflucht/mruby/Project/mrubyc-profiler
+CubeIDE project: firmware
+Build configuration: Release
+Headless builder: /opt/st/stm32cubeide_2.2.0/headless-build.sh
+Configurations queued: 72
+Bit order: opcode_count opcode_cycles task scheduler allocation_events memory_report memory_validation
+Flash = text + data; Static RAM = data + bss.
+Task profiling OFF removes the GNU ld --wrap=mrbc_vm_run option for that build.
+
+0000000  PASS  text=81464  data=1128  bss=34800  flash=82592  ram=35928  seconds=5.9  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/01_0000000.log
+0000010  PASS  text=81984  data=1128  bss=34840  flash=83112  ram=35968  seconds=7.0  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/02_0000010.log
+0000100  PASS  text=81704  data=1128  bss=34832  flash=82832  ram=35960  seconds=6.5  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/03_0000100.log
+0000101  PASS  text=81704  data=1128  bss=34832  flash=82832  ram=35960  seconds=6.2  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/04_0000101.log
+0000110  PASS  text=82792  data=1128  bss=34936  flash=83920  ram=36064  seconds=7.4  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/05_0000110.log
+0000111  PASS  text=82792  data=1128  bss=34936  flash=83920  ram=36064  seconds=6.8  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/06_0000111.log
+0010000  PASS  text=84248  data=1132  bss=35352  flash=85380  ram=36484  seconds=10.0  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/07_0010000.log
+0010010  PASS  text=84736  data=1132  bss=35392  flash=85868  ram=36524  seconds=8.1  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/08_0010010.log
+0010100  PASS  text=84488  data=1132  bss=35384  flash=85620  ram=36516  seconds=7.7  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/09_0010100.log
+0010101  PASS  text=84488  data=1132  bss=35384  flash=85620  ram=36516  seconds=8.1  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/10_0010101.log
+0010110  PASS  text=85536  data=1132  bss=35488  flash=86668  ram=36620  seconds=9.2  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/11_0010110.log
+0010111  PASS  text=85536  data=1132  bss=35488  flash=86668  ram=36620  seconds=12.7  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/12_0010111.log
+0011000  PASS  text=84544  data=1132  bss=35480  flash=85676  ram=36612  seconds=6.8  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/13_0011000.log
+0011010  PASS  text=85032  data=1132  bss=35520  flash=86164  ram=36652  seconds=7.6  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/14_0011010.log
+0011100  PASS  text=84784  data=1132  bss=35512  flash=85916  ram=36644  seconds=10.3  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/15_0011100.log
+0011101  PASS  text=84784  data=1132  bss=35512  flash=85916  ram=36644  seconds=11.2  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/16_0011101.log
+0011110  PASS  text=85840  data=1132  bss=35616  flash=86972  ram=36748  seconds=6.9  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/17_0011110.log
+0011111  PASS  text=85840  data=1132  bss=35616  flash=86972  ram=36748  seconds=7.6  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/18_0011111.log
+0100000  PASS  text=83856  data=1128  bss=36848  flash=84984  ram=37976  seconds=7.5  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/19_0100000.log
+0100010  PASS  text=84344  data=1128  bss=36888  flash=85472  ram=38016  seconds=7.5  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/20_0100010.log
+0100100  PASS  text=84096  data=1128  bss=36880  flash=85224  ram=38008  seconds=10.6  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/21_0100100.log
+0100101  PASS  text=84096  data=1128  bss=36880  flash=85224  ram=38008  seconds=8.4  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/22_0100101.log
+0100110  PASS  text=85152  data=1128  bss=36984  flash=86280  ram=38112  seconds=7.3  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/23_0100110.log
+0100111  PASS  text=85152  data=1128  bss=36984  flash=86280  ram=38112  seconds=6.7  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/24_0100111.log
+0110000  PASS  text=86600  data=1132  bss=37400  flash=87732  ram=38532  seconds=7.2  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/25_0110000.log
+0110010  PASS  text=87088  data=1132  bss=37440  flash=88220  ram=38572  seconds=7.3  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/26_0110010.log
+0110100  PASS  text=86840  data=1132  bss=37432  flash=87972  ram=38564  seconds=9.0  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/27_0110100.log
+0110101  PASS  text=86840  data=1132  bss=37432  flash=87972  ram=38564  seconds=10.9  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/28_0110101.log
+0110110  PASS  text=87888  data=1132  bss=37536  flash=89020  ram=38668  seconds=6.9  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/29_0110110.log
+0110111  PASS  text=87888  data=1132  bss=37536  flash=89020  ram=38668  seconds=7.5  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/30_0110111.log
+0111000  PASS  text=86896  data=1132  bss=37528  flash=88028  ram=38660  seconds=9.3  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/31_0111000.log
+0111010  PASS  text=87384  data=1132  bss=37568  flash=88516  ram=38700  seconds=8.7  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/32_0111010.log
+0111100  PASS  text=87136  data=1132  bss=37560  flash=88268  ram=38692  seconds=11.6  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/33_0111100.log
+0111101  PASS  text=87136  data=1132  bss=37560  flash=88268  ram=38692  seconds=10.7  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/34_0111101.log
+0111110  PASS  text=88192  data=1132  bss=37664  flash=89324  ram=38796  seconds=6.2  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/35_0111110.log
+0111111  PASS  text=88192  data=1132  bss=37664  flash=89324  ram=38796  seconds=6.5  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/36_0111111.log
+1000000  PASS  text=83384  data=1128  bss=35824  flash=84512  ram=36952  seconds=6.6  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/37_1000000.log
+1000010  PASS  text=83920  data=1128  bss=35864  flash=85048  ram=36992  seconds=8.7  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/38_1000010.log
+1000100  PASS  text=83632  data=1128  bss=35856  flash=84760  ram=36984  seconds=9.6  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/39_1000100.log
+1000101  PASS  text=83632  data=1128  bss=35856  flash=84760  ram=36984  seconds=12.2  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/40_1000101.log
+1000110  PASS  text=84720  data=1128  bss=35960  flash=85848  ram=37088  seconds=6.3  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/41_1000110.log
+1000111  PASS  text=84720  data=1128  bss=35960  flash=85848  ram=37088  seconds=7.2  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/42_1000111.log
+1010000  PASS  text=86168  data=1132  bss=36376  flash=87300  ram=37508  seconds=7.8  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/43_1010000.log
+1010010  PASS  text=86664  data=1132  bss=36416  flash=87796  ram=37548  seconds=9.6  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/44_1010010.log
+1010100  PASS  text=86408  data=1132  bss=36408  flash=87540  ram=37540  seconds=6.6  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/45_1010100.log
+1010101  PASS  text=86408  data=1132  bss=36408  flash=87540  ram=37540  seconds=7.9  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/46_1010101.log
+1010110  PASS  text=87464  data=1132  bss=36512  flash=88596  ram=37644  seconds=7.6  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/47_1010110.log
+1010111  PASS  text=87464  data=1132  bss=36512  flash=88596  ram=37644  seconds=9.7  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/48_1010111.log
+1011000  PASS  text=86464  data=1132  bss=36504  flash=87596  ram=37636  seconds=10.6  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/49_1011000.log
+1011010  PASS  text=86968  data=1132  bss=36544  flash=88100  ram=37676  seconds=6.2  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/50_1011010.log
+1011100  PASS  text=86704  data=1132  bss=36536  flash=87836  ram=37668  seconds=8.4  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/51_1011100.log
+1011101  PASS  text=86704  data=1132  bss=36536  flash=87836  ram=37668  seconds=7.1  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/52_1011101.log
+1011110  PASS  text=87760  data=1132  bss=36640  flash=88892  ram=37772  seconds=9.5  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/53_1011110.log
+1011111  PASS  text=87760  data=1132  bss=36640  flash=88892  ram=37772  seconds=10.6  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/54_1011111.log
+1100000  PASS  text=84088  data=1128  bss=37872  flash=85216  ram=39000  seconds=7.3  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/55_1100000.log
+1100010  PASS  text=84584  data=1128  bss=37912  flash=85712  ram=39040  seconds=6.5  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/56_1100010.log
+1100100  PASS  text=84336  data=1128  bss=37904  flash=85464  ram=39032  seconds=6.1  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/57_1100100.log
+1100101  PASS  text=84336  data=1128  bss=37904  flash=85464  ram=39032  seconds=7.7  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/58_1100101.log
+1100110  PASS  text=85384  data=1128  bss=38008  flash=86512  ram=39136  seconds=8.1  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/59_1100110.log
+1100111  PASS  text=85384  data=1128  bss=38008  flash=86512  ram=39136  seconds=8.2  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/60_1100111.log
+1110000  PASS  text=86824  data=1132  bss=38424  flash=87956  ram=39556  seconds=7.8  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/61_1110000.log
+1110010  PASS  text=87328  data=1132  bss=38464  flash=88460  ram=39596  seconds=7.8  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/62_1110010.log
+1110100  PASS  text=87064  data=1132  bss=38456  flash=88196  ram=39588  seconds=8.9  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/63_1110100.log
+1110101  PASS  text=87064  data=1132  bss=38456  flash=88196  ram=39588  seconds=6.7  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/64_1110101.log
+1110110  PASS  text=88120  data=1132  bss=38560  flash=89252  ram=39692  seconds=7.8  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/65_1110110.log
+1110111  PASS  text=88120  data=1132  bss=38560  flash=89252  ram=39692  seconds=9.0  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/66_1110111.log
+1111000  PASS  text=87128  data=1132  bss=38552  flash=88260  ram=39684  seconds=9.3  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/67_1111000.log
+1111010  PASS  text=87624  data=1132  bss=38592  flash=88756  ram=39724  seconds=9.2  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/68_1111010.log
+1111100  PASS  text=87368  data=1132  bss=38584  flash=88500  ram=39716  seconds=7.1  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/69_1111100.log
+1111101  PASS  text=87368  data=1132  bss=38584  flash=88500  ram=39716  seconds=9.5  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/70_1111101.log
+1111110  PASS  text=88424  data=1132  bss=38688  flash=89556  ram=39820  seconds=8.7  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/71_1111110.log
+1111111  PASS  text=88424  data=1132  bss=38688  flash=89556  ram=39820  seconds=8.4  log=/home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs/72_1111111.log
+
+RESTORED ORIGINAL CONFIGURATION BUILD
+PASS text=88424 data=1132 bss=38688 flash=89556 ram=39820
+
+SUMMARY
+Passed: 72
+Failed: 0
+Total matrix build time: 599.5 seconds
+Source restoration: profiler_config.h and .cproject restored to their original contents.
+Per-build logs: /home/zuflucht/mruby/Project/mrubyc-profiler/profiler_build_matrix_20261216_163838_logs
+

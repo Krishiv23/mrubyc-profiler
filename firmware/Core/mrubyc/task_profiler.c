@@ -445,17 +445,36 @@ void mrbc_task_profiler_report(uint32_t benchmark_cycles)
 
         printf("\r\n");
 
-        printf("Execution share:     ");
+        printf("Tracked VM share:    ");
 
         if (total_task_cycles > 0) {
-        	uint64_t share_tenths =
-        	    (stat->total_cycles * 1000ULL +
-        	     total_task_cycles / 2) /
-        	     total_task_cycles;
+            uint64_t share_tenths =
+                (stat->total_cycles * 1000ULL +
+                 total_task_cycles / 2) /
+                total_task_cycles;
 
             printf("%lu.%lu%%",
                    (unsigned long)(share_tenths / 10),
                    (unsigned long)(share_tenths % 10));
+        } else {
+            printf("N/A");
+        }
+
+        printf("\r\n");
+
+        printf("Benchmark share:     ");
+
+        if (benchmark_cycles > 0 &&
+            total_task_cycles <= benchmark_cycles) {
+
+            uint64_t benchmark_share_tenths =
+                (stat->total_cycles * 1000ULL +
+                 benchmark_cycles / 2) /
+                benchmark_cycles;
+
+            printf("%lu.%lu%%",
+                   (unsigned long)(benchmark_share_tenths / 10),
+                   (unsigned long)(benchmark_share_tenths % 10));
         } else {
             printf("N/A");
         }
@@ -475,14 +494,14 @@ void mrbc_task_profiler_report(uint32_t benchmark_cycles)
 
 #if MRBC_ENABLE_SCHEDULER_PROFILING
 
-        printf("Voluntary yields:          %lu\r\n",
-        		(unsigned long)stat->voluntary_yield_count);
+        printf("Voluntary yield calls:     %lu\r\n",
+               (unsigned long)stat->voluntary_yield_count);
 
         printf("Time-slice expirations:    %lu\r\n",
-        		(unsigned long)stat->timeslice_expiration_count);
+               (unsigned long)stat->timeslice_expiration_count);
 
-        printf("Scheduler preemptions:     %lu\r\n",
-        		(unsigned long)stat->scheduler_preemption_count);
+        printf("Scheduler preemption requests: %lu\r\n",
+               (unsigned long)stat->scheduler_preemption_count);
 
 #endif
 

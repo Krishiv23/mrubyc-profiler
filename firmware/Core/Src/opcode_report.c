@@ -319,25 +319,6 @@ void opcode_report(uint32_t total_cycles)
     print_u64(total_fetches);
     printf("\r\n");
 
-    printf("Average cycles/fetch: ");
-    if (total_fetches != 0) {
-        uint64_t average_cycles_x100 =
-            ((uint64_t)total_cycles * 100ULL) / total_fetches;
-        uint64_t fraction;
-
-        print_u64(average_cycles_x100 / 100);
-        fraction = average_cycles_x100 % 100;
-
-        printf(".");
-        if (fraction < 10) {
-            printf("0");
-        }
-        print_u64(fraction);
-        printf("\r\n");
-    } else {
-        printf("N/A\r\n");
-    }
-
     printf("\r\n---------- OPCODE DISTRIBUTION ----------\r\n");
 
     for (int i = 0; i < 256; i++) {
@@ -375,9 +356,11 @@ void opcode_report(uint32_t total_cycles)
 
 #if MRBC_ENABLE_OPCODE_CYCLE_PROFILING
     uint64_t total_opcode_cycles = 0;
+    uint64_t total_opcode_samples = 0;
 
     for (int i = 0; i < 256; i++) {
         total_opcode_cycles += mrbc_opcode_cycle_count[i];
+        total_opcode_samples += mrbc_opcode_cycle_sample_count[i];
     }
 
     printf("\r\n---------- OPCODE CYCLE COST ----------\r\n");
@@ -419,9 +402,26 @@ void opcode_report(uint32_t total_cycles)
     }
 
     printf("---------------------------------------\r\n");
+
     printf("Total measured opcode cycles: ");
     print_u64(total_opcode_cycles);
     printf("\r\n");
+
+    printf("Total opcode cycle samples: ");
+    print_u64(total_opcode_samples);
+    printf("\r\n");
+
+    printf("Average measured opcode cycles: ");
+
+    if (total_opcode_samples != 0) {
+        uint64_t average_x100 =
+            (total_opcode_cycles * 100ULL) / total_opcode_samples;
+
+        print_x100(average_x100);
+        printf("\r\n");
+    } else {
+        printf("N/A\r\n");
+    }
 #else
     printf("\r\nOpcode cycle profiling: DISABLED\r\n");
 #endif

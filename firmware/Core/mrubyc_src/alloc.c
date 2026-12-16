@@ -1158,7 +1158,7 @@ void mrbc_alloc_statistics( struct MRBC_ALLOC_STATISTICS *ret )
   ret->total = pool->size;
   ret->used = 0;
   ret->free = 0;
-  ret->fragmentation = -1;
+  ret->fragmentation = 0;
 
   while( block < (USED_BLOCK *)BPOOL_END(pool) ) {
     if( IS_FREE_BLOCK(block) ) {

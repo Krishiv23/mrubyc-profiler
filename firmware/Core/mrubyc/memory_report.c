@@ -83,7 +83,7 @@ void mrbc_memory_report_finish(void)
     printf("Free delta   : %ld bytes\r\n",
            (long)after.free - (long)before.free);
 
-    printf("Fragmentation: %u -> %u\r\n",
+    printf("Used/Free block transitions: %u -> %u\r\n",
            before.fragmentation, after.fragmentation);
 
 
