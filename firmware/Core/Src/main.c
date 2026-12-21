@@ -21,6 +21,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include "../mrubyc/profile_session.h"
 
 /* USER CODE END Includes */
 
@@ -110,6 +111,9 @@ int main(void)
   */
 void SystemClock_Config(void)
 {
+#if PROFILE_ENABLED
+  profile_invalidate(TB_CLOCK);
+#endif
   RCC_OscInitTypeDef RCC_OscInitStruct = {0};
   RCC_ClkInitTypeDef RCC_ClkInitStruct = {0};
 

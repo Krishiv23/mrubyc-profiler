@@ -1,3 +1,5 @@
+#include "../mrubyc/profile_config.h"
+#if MRBC_PROFILE_MODE == PROFILE_LEGACY
 #include "main.h"
 
 #include <stdint.h>
@@ -428,3 +430,4 @@ void opcode_report(uint32_t total_cycles)
 
     printf("========================================\r\n");
 }
+#endif

@@ -52,7 +52,7 @@ See [studio/README.md](studio/README.md) for installation and usage.
 
 ## Build firmware
 
-Import the `firmware/` project into STM32CubeIDE and build the Release configuration. The IDE generates the Release build directory and its Makefiles.
+Import the `firmware/` project into STM32CubeIDE and generate fresh Release Makefiles. Older generated Makefiles may still reference the original workspace. See [build isolation and reviewed bytecode](docs/stage0-corrective-maintenance.md).
 
 After the build files have been generated, a command-line build can be run from the repository root:
 

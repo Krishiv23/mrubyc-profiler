@@ -401,3 +401,9 @@ These require targeted tests and are intentionally not treated as proven by this
 ---
 
 **Document status:** Stage 1.1 specification is complete for the current implementation. It defines the reported metrics, measurement boundaries, formulas, known exclusions and current unmeasured overhead. It is not a certification of measurement accuracy or timing neutrality; those require the Stage 1.3 correctness and Stage 1.4 overhead experiments.
+
+## S0.6 physical scope (2026-12-18)
+
+See [execution evidence](../stage0_results/s06_exec_4c5hZa/README.md). On the tested F401RE the active-window cycle counter tracked TIM2 across short spans and rollover. It stopped during the observed debug halt. WFI windows included counter progression. Exclude debugger halts and ambiguous multiple wraps. The raw report uses integer floor(cycles × 1000000 / SystemCoreClock). The 84 MHz value is nominal. TIM2 shares the oscillator. Host timestamps and UART arrival are sequencing aids only. Zero sample dispersion does not bound clock error, instrumentation bias, oscillator drift, interrupt phase or between-device variation.
+
+External absolute timing calibration — NOT EXECUTED: independent calibrated equipment unavailable.

@@ -54,6 +54,10 @@
 #if !defined(MRBC_ALLOC_LIBC)
 /***** Local headers ********************************************************/
 #include "alloc.h"
+#include "../mrubyc/profile_hooks.h"
+#if PROFILE_ENABLED
+#include "../mrubyc/profile_internal.h"
+#endif
 #include "hal.h"
 #if defined(MRBC_DEBUG)
 #include "console.h"
@@ -241,6 +245,68 @@ typedef struct MEMORY_POOL {
 // memory pool
 static MEMORY_POOL *memory_pool;
 
+#if PROFILE_ENABLED
+/* Independent of the mutable pool header. Never trust a corrupted length
+ * to establish the accessible extent for a walk. */
+static uint32_t profile_pool_bytes;
+#if defined(STM32F401xE)
+_Static_assert(sizeof(MEMORY_POOL) == 344 && sizeof(USED_BLOCK) == 4,
+               "update host capture geometry for this target");
+#endif
+
+bool profile_geometry(struct pool_record *m)
+{
+    if (!memory_pool || !profile_pool_bytes || memory_pool->size != profile_pool_bytes)
+        return false;
+    m->pool = profile_pool_bytes;
+    m->arena = m->pool - sizeof(MEMORY_POOL);
+    m->header = sizeof(USED_BLOCK);
+    return true;
+}
+
+#if PROFILE_HAS(PROFILE_HEAP)
+bool profile_walk(struct pool_snapshot *out)
+{
+    if (!memory_pool || !profile_pool_bytes || memory_pool->size != profile_pool_bytes ||
+        ((uintptr_t)memory_pool & 3u)) return false;
+    struct pool_snapshot s = {0};
+    const uint8_t *p = BPOOL_TOP(memory_pool);
+    uint32_t remaining = profile_pool_bytes - sizeof(MEMORY_POOL);
+    bool first = true, previous_used = true;
+    while (remaining) {
+        USED_BLOCK block;
+        if (remaining < sizeof block || ((uintptr_t)p & 3u)) return false;
+        memcpy(&block, p, sizeof block);
+        uint32_t extent = BLOCK_SIZE(&block);
+        bool used = IS_USED_BLOCK(&block);
+        if (extent < sizeof block || extent > remaining ||
+            (extent < MRBC_MIN_MEMORY_BLOCK_SIZE && extent != remaining) ||
+            (extent == remaining && !used) ||
+            (!!IS_PREV_USED(&block) != previous_used) || (!used && !previous_used))
+            return false;
+        if (!first && used != previous_used) ++s.edges;
+        previous_used = used;
+        first = false;
+        uint32_t usable = extent - sizeof block;
+        if (used) {
+            s.live += usable;
+            s.occupied += extent;
+        } else {
+            ++s.holes;
+            s.free_bytes += usable;
+            if (usable > s.largest) s.largest = usable;
+        }
+        p += extent;
+        remaining -= extent;
+    }
+    if (first || !previous_used) return false;
+    *out = s;
+    return true;
+}
+#endif
+#endif
+
+
 #if defined(MRBC_USE_ALLOC_PROF)
 static int profiling = 0;
 static struct MRBC_ALLOC_PROF alloc_prof = {0, 0, 0};
@@ -418,8 +484,8 @@ static void add_free_block(MEMORY_POOL *pool, FREE_BLOCK *target)
 {
   SET_FREE_BLOCK(target);
 
-  FREE_BLOCK **top_adrs = (FREE_BLOCK **)((uint8_t*)target + BLOCK_SIZE(target) - sizeof(FREE_BLOCK *));
-  *top_adrs = target;
+  // Four-byte block granularity need not align a native host pointer.
+  memcpy((uint8_t *)target + BLOCK_SIZE(target) - sizeof(target), &target, sizeof(target));
 
   unsigned int index = calc_index(BLOCK_SIZE(target));
   unsigned int fli = FLI(index);
@@ -538,36 +604,38 @@ static inline void merge_block(FREE_BLOCK *target, FREE_BLOCK *next)
 /*! initialize
 
   @param  ptr	pointer to free memory block.
-  @param  size	size. (max 64KB. see MRBC_ALLOC_MEMSIZE_T)
+  @param  size  available bytes, rounded down to four-byte granularity
 */
 void mrbc_init_alloc(void *ptr, unsigned int size)
 {
-  assert( MRBC_MIN_MEMORY_BLOCK_SIZE >= sizeof(FREE_BLOCK) );
-  assert( MRBC_MIN_MEMORY_BLOCK_SIZE >= (1 << MRBC_ALLOC_IGNORE_LSBS) );
-  /*
-    If you get this assertion, you can change minimum memory block size
-    parameter to `MRBC_MIN_MEMORY_BLOCK_SIZE (1 << MRBC_ALLOC_IGNORE_LSBS)`
-    and #define MRBC_ALLOC_16BIT.
-  */
-
-  assert( (sizeof(MEMORY_POOL) & 0x03) == 0 );
-#if defined(UINTPTR_MAX)
-  assert( ((uintptr_t)ptr & 0x03) == 0 );
-#else
-  assert( ((uint32_t)ptr & 0x03) == 0 );
+  _Static_assert(MRBC_MIN_MEMORY_BLOCK_SIZE >= sizeof(FREE_BLOCK),
+                 "free block must fit links and footer");
+  _Static_assert(MRBC_MIN_MEMORY_BLOCK_SIZE >= (1u << MRBC_ALLOC_IGNORE_LSBS),
+                 "minimum block below first size class");
+  _Static_assert(sizeof(MEMORY_POOL) % 4 == 0, "unaligned pool header");
+  const unsigned int sentinel_size = (sizeof(USED_BLOCK) + 3u) & ~3u;
+  const unsigned int aligned = size & ~3u;
+  // Reject before publishing a pool, writing metadata or subtracting overhead.
+  if (!ptr || (uintptr_t)ptr % _Alignof(MEMORY_POOL) || ((uintptr_t)ptr & 3u) ||
+      size > (MRBC_ALLOC_MEMSIZE_T)~0u || aligned > UINTPTR_MAX - (uintptr_t)ptr ||
+#if defined(MRBC_ALLOC_VMID) && !defined(MRBC_ALLOC_16BIT)
+      aligned > 0xffffffu ||
 #endif
-  assert( size != 0 );
-  assert( size <= (MRBC_ALLOC_MEMSIZE_T)(~0) );
-
-  size &= ~(unsigned int)0x03;	// align 4 byte.
+      aligned < sizeof(MEMORY_POOL) + sentinel_size + MRBC_MIN_MEMORY_BLOCK_SIZE) {
+    mrbc_hal_abort("invalid allocator pool");
+    return;
+  }
+  size = aligned;
+#if PROFILE_ENABLED
+  profile_pool_change();
+  profile_pool_bytes = aligned;
+#endif
   memory_pool = ptr;
   memset( memory_pool, 0, sizeof(MEMORY_POOL) );
   memory_pool->size = size;
 
   // initialize memory pool
   //  large free block + zero size used block (sentinel).
-  MRBC_ALLOC_MEMSIZE_T sentinel_size = sizeof(USED_BLOCK);
-  sentinel_size += (-sentinel_size & 0x03);
   MRBC_ALLOC_MEMSIZE_T free_size = size - sizeof(MEMORY_POOL) - sentinel_size;
   FREE_BLOCK *free_block = BPOOL_TOP(memory_pool);
   USED_BLOCK *used_block = (USED_BLOCK *)((uint8_t *)free_block + free_size);
@@ -593,6 +661,10 @@ void mrbc_init_alloc(void *ptr, unsigned int size)
 */
 void mrbc_cleanup_alloc(void)
 {
+#if PROFILE_ENABLED
+  profile_pool_change();
+  profile_pool_bytes = 0;
+#endif
 #if defined(MRBC_DEBUG)
   if( memory_pool ) {
     memset( memory_pool, 0, memory_pool->size );
@@ -668,6 +740,8 @@ void * mrbc_raw_alloc(unsigned int size)
 
 #if MRBC_ENABLE_ALLOC_EVENT_PROFILING
   alloc_event_stats.failures++;
+#elif PROFILE_HAS(PROFILE_ALLOC)
+  profile_failure();
 #endif
   // else out of memory
 #if defined(MRBC_OUT_OF_MEMORY)
@@ -726,6 +800,8 @@ void * mrbc_raw_alloc(unsigned int size)
   alloc_profile_record_alloc(
     size,
     BLOCK_SIZE(target) - sizeof(USED_BLOCK));
+#else
+  PROFILE_ALLOC_HOOK(profile_commit, PROF_NEW, size, 0, BLOCK_SIZE(target) - sizeof(USED_BLOCK));
 #endif
 
   return result;
@@ -751,13 +827,14 @@ void * mrbc_raw_alloc_no_free(unsigned int size)
     prev = tail;
     tail = PHYS_NEXT(tail);
   } while( PHYS_NEXT(tail) < BPOOL_END(pool) );
+#if MRBC_ENABLE_ALLOC_EVENT_PROFILING || PROFILE_HAS(PROFILE_ALLOC)
   /*
    * The terminal used block may already contain earlier
    * no-free allocations. Record its current usable size.
    */
   unsigned int old_tail_usable =
       BLOCK_SIZE(tail) - sizeof(USED_BLOCK);
-
+#endif
   // can resize it block?
   if( IS_USED_BLOCK(prev) ) goto FALLBACK;
   if( (BLOCK_SIZE(prev) - sizeof(USED_BLOCK)) < alloc_size ) goto FALLBACK;
@@ -789,6 +866,7 @@ void * mrbc_raw_alloc_no_free(unsigned int size)
   void *result =
       (uint8_t *)tail + sizeof(USED_BLOCK);
 
+#if MRBC_ENABLE_ALLOC_EVENT_PROFILING || PROFILE_HAS(PROFILE_ALLOC)
   /*
    * no_free extends the existing terminal block.
    * Record only the newly added usable bytes.
@@ -798,9 +876,12 @@ void * mrbc_raw_alloc_no_free(unsigned int size)
 
   unsigned int added_usable =
       new_tail_usable - old_tail_usable;
+#endif
 
 #if MRBC_ENABLE_ALLOC_EVENT_PROFILING
   alloc_profile_record_alloc(size, added_usable);
+#else
+  PROFILE_ALLOC_HOOK(profile_commit, PROF_NEW, size, 0, added_usable);
 #endif
 
   return result;
@@ -902,9 +983,11 @@ void mrbc_raw_free(void *ptr)
 
   // get target block
   FREE_BLOCK *target = BLOCK_ADRS(ptr);
+#if MRBC_ENABLE_ALLOC_EVENT_PROFILING || PROFILE_HAS(PROFILE_ALLOC)
   //mod
   unsigned int usable =
       BLOCK_SIZE(target) - sizeof(USED_BLOCK);
+#endif
 
   // check next block, merge?
   FREE_BLOCK *next = PHYS_NEXT(target);
@@ -918,7 +1001,8 @@ void mrbc_raw_free(void *ptr)
 
   // check prev block, merge?
   if( IS_PREV_FREE(target) ) {
-    FREE_BLOCK *prev = *((FREE_BLOCK **)((uint8_t*)target - sizeof(FREE_BLOCK *)));
+    FREE_BLOCK *prev;
+    memcpy(&prev, (uint8_t *)target - sizeof(prev), sizeof(prev));
 
     assert( IS_FREE_BLOCK(prev) );
     remove_free_block( pool, prev );
@@ -932,6 +1016,8 @@ void mrbc_raw_free(void *ptr)
   //mod
 #if MRBC_ENABLE_ALLOC_EVENT_PROFILING
   alloc_profile_record_free(usable);
+#else
+  PROFILE_ALLOC_HOOK(profile_commit, PROF_FREE, 0, usable, 0);
 #endif
 
   alloc_profile();
@@ -951,6 +1037,8 @@ void * mrbc_raw_realloc(void *ptr, unsigned int size)
   //mod
 #if MRBC_ENABLE_ALLOC_EVENT_PROFILING
   alloc_event_stats.reallocations++;
+#elif PROFILE_HAS(PROFILE_ALLOC)
+  profile_resize_attempt();
 #endif
 
   if( ptr == NULL ) {
@@ -966,8 +1054,10 @@ void * mrbc_raw_realloc(void *ptr, unsigned int size)
   MRBC_ALLOC_MEMSIZE_T alloc_size = size + sizeof(USED_BLOCK);
   FREE_BLOCK *next;
 
+#if MRBC_ENABLE_ALLOC_EVENT_PROFILING || PROFILE_HAS(PROFILE_ALLOC)
   //mod
   unsigned int old_usable = BLOCK_SIZE(target) - sizeof(USED_BLOCK);
+#endif
 
   // align 4 byte
   alloc_size += (-alloc_size & 3);
@@ -1000,6 +1090,9 @@ void * mrbc_raw_realloc(void *ptr, unsigned int size)
         size,
         old_usable,
         BLOCK_SIZE(target) - sizeof(USED_BLOCK));
+#else
+    PROFILE_ALLOC_HOOK(profile_commit, PROF_RESIZE, size, old_usable,
+                       BLOCK_SIZE(target) - sizeof(USED_BLOCK));
 #endif
 
     return ptr;
@@ -1021,6 +1114,9 @@ void * mrbc_raw_realloc(void *ptr, unsigned int size)
       size,
       old_usable,
       BLOCK_SIZE(target) - sizeof(USED_BLOCK));
+#else
+  PROFILE_ALLOC_HOOK(profile_commit, PROF_RESIZE, size, old_usable,
+                     BLOCK_SIZE(target) - sizeof(USED_BLOCK));
 #endif
 
   return ptr;

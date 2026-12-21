@@ -1,0 +1,7 @@
+# Owner addendum to the sealed Stage 0 closure
+
+On 18 December 2026 the project owner formally accepted S0.7a–e and closed Stage 0 within the [recorded qualifications](09-stage-0-closure-and-stage-1-authorization.md). This confirms all eight work packages including corrective maintenance. It supersedes the pending decision in the [unaltered internal closure](../../stage0_results/s07_close01/README.md). Stage 1 is now in execution under separate authorization. No later stage or hardware operation is authorized.
+
+Accepted evidence includes 50 behavioral cases, 128 initialization checks, 38 runtime configurations, six local reference builds, eight applicable physical diagnostic images, 42 memory checks, 58 long intervals, both rollover cases, 16 guarded WFI returns, three fatal paths, 37 matched dispatches, 20 reference observations and five restoration comparisons. These are distinct scopes. The 18 nested manifests overlap 1,306 historical entries. Another 31 seal S0.7. No material unresolved correctness defect was reported.
+
+Use R0-P for primary experimental context, R0-C for diagnostic compatibility and immutable B0 for history. The [registry](../../stage0_results/s07_close01/c/registry.json) identifies the exact binaries. Zero measured dispersion cannot establish absolute accuracy. WFI return does not prove physical sleep residency. Stage 1 proposals extend beyond the implementation and the physical observations accepted here.

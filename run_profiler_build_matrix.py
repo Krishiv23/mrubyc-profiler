@@ -1,10 +1,7 @@
 #!/usr/bin/env python3
 """Automate STM32CubeIDE headless builds for mrubyc-profiler configurations.
 
-Run this script from the repository root. It edits profiler_config.h and
-firmware/.cproject temporarily, runs clean headless builds, records firmware
-sizes, and restores both files even if a build fails or the run is interrupted
-with Ctrl-C.
+Build in a temporary copy with local verification of checked-in workload inputs.
 """
 
 from __future__ import annotations
@@ -18,6 +15,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import xml.etree.ElementTree as ET
 from datetime import datetime
 from pathlib import Path
 
@@ -124,6 +122,17 @@ def parse_size(size_output: str) -> tuple[int, int, int] | None:
     return None
 
 
+def check_build_copy(project: Path) -> None:
+    """Accept only the reviewed, project-relative prebuild for both configurations."""
+    if any(p.is_symlink() for p in project.rglob("*")):
+        raise ValueError("symlink in build copy")
+    configs = ET.parse(project / ".cproject").findall(".//configuration[@artifactExtension]")
+    if (sorted(c.get("name", "") for c in configs) != ["Debug", "Release"] or
+            any(c.get("prebuildStep") != "make -C ../Core/mrubyc verify" for c in configs)):
+        raise ValueError("unexpected prebuild configuration")
+    subprocess.run(["make", "-C", "Core/mrubyc", "verify"], cwd=project, check=True)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="Run an STM32CubeIDE headless clean-build matrix for mrubyc-profiler."
@@ -137,10 +146,20 @@ def main() -> int:
     parser.add_argument("--timeout", type=int, default=300, help="Timeout per build in seconds (default: 300).")
     parser.add_argument("--report", help="Text report path (default: profiler_build_matrix_TIMESTAMP.txt).")
     parser.add_argument("--dry-run", action="store_true", help="List configurations and commands without building.")
+    parser.add_argument("--save-elf", action="store_true", help="Preserve each successful build ELF in the report log directory.")
     args = parser.parse_args()
 
     repo = Path(args.repo).expanduser().resolve()
-    project_dir = (repo / args.project_dir).resolve()
+    source = (repo / args.project_dir).resolve()
+    with tempfile.TemporaryDirectory(prefix="mrubyc-matrix-") as tmp:
+        project = Path(tmp) / "firmware"
+        shutil.copytree(source, project, symlinks=True,
+                        ignore=shutil.ignore_patterns("Debug", "Release"))
+        check_build_copy(project)
+        return run_matrix(args, repo, project)
+
+
+def run_matrix(args, repo: Path, project_dir: Path) -> int:
     config_header = project_dir / "Core" / "mrubyc_src" / "profiler_config.h"
     cproject_file = project_dir / ".cproject"
     elf_file = project_dir / args.configuration / "firmware.elf"
@@ -171,9 +190,14 @@ def main() -> int:
         configs = configs[: args.limit]
 
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    report_path = Path(args.report).expanduser().resolve() if args.report else repo / f"profiler_build_matrix_{timestamp}.txt"
+    report_path = Path(args.report).expanduser().resolve() if args.report else Path(tempfile.mkdtemp(prefix="mrubyc-reports-")) / f"profiler_build_matrix_{timestamp}.txt"
     log_dir = report_path.parent / f"{report_path.stem}_logs"
-    log_dir.mkdir(parents=True, exist_ok=True)
+    if report_path.exists():
+        raise FileExistsError(report_path)
+    log_dir.mkdir(parents=True, exist_ok=False)
+    artifact_dir = log_dir / "artifacts"
+    if args.save_elf:
+        artifact_dir.mkdir(parents=True, exist_ok=True)
 
     original_header = config_header.read_text(encoding="utf-8")
     original_cproject = cproject_file.read_text(encoding="utf-8", errors="replace")
@@ -236,7 +260,7 @@ def main() -> int:
 
             workspace = Path(tempfile.mkdtemp(prefix=f"mrubyc-profiler-{bits}-"))
             command = [
-                str(headless), "-data", str(workspace),
+                str(headless), "-configuration", str(workspace / "config"), "-data", str(workspace / "ws"),
                 "-import", str(project_dir),
                 "-cleanBuild", f"{project_name}/{args.configuration}",
                 "-printErrorMarkers",
@@ -250,7 +274,7 @@ def main() -> int:
             try:
                 completed = subprocess.run(
                     command,
-                    cwd=repo,
+                    cwd=project_dir.parent,
                     stdout=subprocess.PIPE,
                     stderr=subprocess.STDOUT,
                     text=True,
@@ -278,6 +302,7 @@ def main() -> int:
                 encoding="utf-8",
             )
 
+            artifact_path: Path | None = None
             text_bytes = data_bytes = bss_bytes = flash_bytes = ram_bytes = None
             build_ok = return_code == 0 and not error
             if build_ok:
@@ -301,6 +326,13 @@ def main() -> int:
                         text_bytes, data_bytes, bss_bytes = parsed
                         flash_bytes = text_bytes + data_bytes
                         ram_bytes = data_bytes + bss_bytes
+                        if args.save_elf:
+                            artifact_path = artifact_dir / f"{bits}_firmware.elf"
+                            try:
+                                shutil.copy2(elf_file, artifact_path)
+                            except OSError as exc:
+                                build_ok = False
+                                error = f"could not preserve ELF artifact: {exc}"
 
             status = "PASS" if build_ok else "FAIL"
             results.append({
@@ -324,13 +356,14 @@ def main() -> int:
             report_lines.append(
                 f"{bits}  {status}  text={text_bytes}  data={data_bytes}  bss={bss_bytes}  "
                 f"flash={flash_bytes}  ram={ram_bytes}  seconds={elapsed:.1f}  log={log_path}"
+                + (f"  elf={artifact_path}" if artifact_path else "")
                 + (f"  ERROR={error}" if error else "")
             )
             # Keep a partial report available throughout a long matrix run.
             report_path.write_text("\n".join(report_lines) + "\n", encoding="utf-8")
 
     finally:
-        # Restore the user's source/project configuration unconditionally.
+        # Restore the isolated copy before its final build.
         config_header.write_text(original_header, encoding="utf-8")
         cproject_file.write_text(original_cproject, encoding="utf-8")
 
@@ -340,7 +373,7 @@ def main() -> int:
     restore_summary = "not run"
     restore_workspace = Path(tempfile.mkdtemp(prefix="mrubyc-profiler-restore-"))
     restore_command = [
-        str(headless), "-data", str(restore_workspace),
+        str(headless), "-configuration", str(restore_workspace / "config"), "-data", str(restore_workspace / "ws"),
         "-import", str(project_dir),
         "-cleanBuild", f"{project_name}/{args.configuration}",
         "-printErrorMarkers",
@@ -349,7 +382,7 @@ def main() -> int:
     try:
         restore_result = subprocess.run(
             restore_command,
-            cwd=repo,
+            cwd=project_dir.parent,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,
@@ -402,7 +435,7 @@ def main() -> int:
         f"Passed: {passed}",
         f"Failed: {failed}",
         f"Total matrix build time: {elapsed_all:.1f} seconds",
-        "Source restoration: profiler_config.h and .cproject restored to their original contents.",
+        "Source isolation: only the temporary copy was edited.",
         f"Per-build logs: {log_dir}",
         "",
     ])
@@ -414,7 +447,7 @@ def main() -> int:
     print(f"Restored-original build: {restore_summary}")
     print(f"Report: {report_path}")
     print(f"Logs: {log_dir}")
-    print("Restored profiler_config.h and firmware/.cproject to their original contents.")
+    print("Only the temporary project copy was edited.")
     return 0 if failed == 0 and restore_ok else 2
 
 
@@ -422,5 +455,5 @@ if __name__ == "__main__":
     try:
         raise SystemExit(main())
     except KeyboardInterrupt:
-        print("\nInterrupted. The script's finally block restores profiler_config.h and .cproject.", file=sys.stderr)
+        print("\nInterrupted. The source project was not edited.", file=sys.stderr)
         raise SystemExit(130)

@@ -1,0 +1,70 @@
+M2 dddddddddddddddddddddddddddddddd 2050f564387d7e69ac4e1bdffa496e38b21291ce93eee4c2fa8fd8ba9be13c6b
+P SUMMARY 007f 007f scheduler-v1 0 0 84000000 extended 84000000 30720 30376 4
+S 1 normal ok 0 0
+T 1 A
+T 2 B
+R app.cycles 0 run cycles measured 30 - - -
+R vm.dispatches 0 run count measured 4 - - -
+R vm.unmatched 0 run count measured 0 - - -
+R vm.changes 0 run count measured 2 - - -
+R task.calls 1 run count measured 3 - - -
+R task.calls 2 run count measured 1 - - -
+R task.cycles 1 run cycles measured 12 - - -
+R task.cycles 2 run cycles measured 3 - - -
+R task.completed 1 run count measured 1 - - -
+R task.completed 2 run count measured 1 - - -
+R task.exceptions 1 run count measured 0 - - -
+R task.exceptions 2 run count measured 0 - - -
+R task.ready 1 run cycles measured 7 - - -
+R task.ready 2 run cycles measured 3 - - -
+R task.running 1 run cycles measured 16 - - -
+R task.running 2 run cycles measured 5 - - -
+R task.waiting 1 run cycles measured 5 - - -
+R task.waiting 2 run cycles measured 0 - - -
+R task.suspended 1 run cycles measured 0 - - -
+R task.suspended 2 run cycles measured 0 - - -
+R task.dormant 1 run cycles measured 2 - - -
+R task.dormant 2 run cycles measured 22 - - -
+R sched.idle 0 run cycles measured 0 - - -
+R task.ready_n 1 run count measured 2 - - -
+R task.ready_n 2 run count measured 1 - - -
+R task.ready_max 1 run cycles measured 4 - - -
+R task.ready_max 2 run cycles measured 3 - - -
+R task.wake_n 1 run count measured 1 - - -
+R task.wake_n 2 run count measured 0 - - -
+R task.wake_max 1 run cycles measured 4 - - -
+R task.wake_max 2 run cycles unavailable - no_observation - -
+R task.censored 1 run count measured 1 - - -
+R task.censored 2 run count measured 0 - - -
+R task.late_ticks 1 run ticks unavailable - no_observation - -
+R task.late_ticks 2 run ticks unavailable - no_observation - -
+R task.yields 1 run count measured 0 - - -
+R task.yields 2 run count measured 0 - - -
+R task.preempt 1 run count measured 2 - - -
+R task.preempt 2 run count measured 0 - - -
+R task.slice 1 run count measured 0 - - -
+R task.slice 2 run count measured 0 - - -
+R task.response_n 1 run count measured 1 - - -
+R task.response_n 2 run count measured 0 - - -
+R task.response_max 1 run cycles measured 4 - - -
+R task.response_max 2 run cycles unavailable - no_observation - -
+R heap.live 0 open bytes measured 20 - - -
+R heap.live 0 close bytes measured 20 - - -
+R heap.occupied 0 open bytes measured 28 - - -
+R heap.occupied 0 close bytes measured 28 - - -
+R heap.free 0 open bytes measured 30344 - - -
+R heap.free 0 close bytes measured 30344 - - -
+R heap.largest 0 open bytes measured 30344 - - -
+R heap.largest 0 close bytes measured 30344 - - -
+R heap.holes 0 open count measured 1 - - -
+R heap.holes 0 close count measured 1 - - -
+R heap.edges 0 open count measured 2 - - -
+R heap.edges 0 close count measured 2 - - -
+R alloc.requested 0 run bytes measured 0 - - -
+R alloc.peak 0 run bytes measured 20 - - -
+R alloc.new 0 run count measured 0 - - -
+R alloc.freed 0 run count measured 0 - - -
+R alloc.resizes 0 run count measured 0 - - -
+R alloc.failures 0 run count measured 0 - - -
+R alloc.errors 0 run count measured 0 - - -
+END dddddddddddddddddddddddddddddddd 64 3155 10be116e

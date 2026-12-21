@@ -1,3 +1,5 @@
+#include "../mrubyc/profile_config.h"
+#if MRBC_PROFILE_MODE == PROFILE_LEGACY
 /*
  * profiler.c
  *
@@ -25,5 +27,4 @@ uint32_t mrbc_profiler_stop(void)
 {
     return DWT->CYCCNT;
 }
-
-
+#endif

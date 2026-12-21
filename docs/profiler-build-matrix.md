@@ -9,7 +9,7 @@ This document describes the repeatable compile/link matrix used by `run_profiler
 - `arm-none-eabi-size` available on `PATH`.
 - Project checked out with the CubeIDE project under `firmware/`.
 - Seven feature macros present exactly once in `firmware/Core/mrubyc_src/profiler_config.h`.
-- Close the STM32CubeIDE GUI while the automation modifies `.cproject` and the shared project build directory.
+- Keep project inputs stable while the temporary build copy is prepared.
 
 The measured run used STM32CubeIDE 2.2.0, the `Release` configuration, and:
 
@@ -42,7 +42,7 @@ Two combinations are currently rejected:
 
 Therefore there are 72 valid combinations out of 128 possible bit strings.
 
-When task profiling is disabled, the script removes the GNU ld option `-Wl,--wrap=mrbc_vm_run` from `firmware/.cproject` for that build. It restores the original `.cproject` contents afterwards. The generated `firmware/Release/makefile` is not edited directly.
+Both Debug and Release default to the GNU ld option `-Wl,--wrap=mrbc_vm_run`. Task-off runs remove both entries in the temporary copy. See [routing and build policy](stage0-corrective-maintenance.md).
 
 ## Run the complete matrix
 
@@ -84,13 +84,13 @@ For every configuration, the script records:
 - elapsed build time;
 - path to the individual build log.
 
-It creates a timestamped text report and a sibling `*_logs/` directory. Each configuration is built using a fresh temporary headless workspace and `-cleanBuild`.
+Reports and sibling logs default to a fresh temporary location. Use --report with a new path outside firmware for persistent output and --save-elf to retain images. Each configuration gets isolated Eclipse settings and workspace.
 
 ## Safety and restoration behavior
 
 Before starting, the script saves copies of the original `profiler_config.h` and `.cproject` in the log directory. It restores both files in a `finally` block, including on ordinary build failures and Ctrl-C. After restoration, it runs one final clean build using the original files so that the final ELF matches the restored configuration.
 
-This restoration behavior does not protect against power loss, forced process termination (`kill -9`), or filesystem failure. The saved `.original` copies in the log directory are recovery backups. Do not run this automation concurrently with the CubeIDE GUI or another build process against the same project directory.
+All configuration edits and restoration builds occur inside the temporary project. The original project remains untouched. Do not reuse stale generated Makefiles.
 
 ## Interpreting results
 

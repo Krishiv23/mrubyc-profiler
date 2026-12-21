@@ -22,6 +22,7 @@
 #include "stm32f4xx_it.h"
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include "../mrubyc/profile_hooks.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -183,6 +184,10 @@ void PendSV_Handler(void)
 void SysTick_Handler(void)
 {
   /* USER CODE BEGIN SysTick_IRQn 0 */
+#if defined(MRBC_EXPERIMENT_QUALIFICATION)
+  experiment_tick();
+#endif
+  EXPERIMENT_PROBE(SITE_HEARTBEAT, PROFILE_HOOK(profile_heartbeat));
   void mrbc_tick(void);
   mrbc_tick();
   /* USER CODE END SysTick_IRQn 0 */

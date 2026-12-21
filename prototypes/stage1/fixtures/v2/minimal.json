@@ -1,0 +1,64 @@
+{
+  "build": {
+    "assertions": false,
+    "debug_info": false,
+    "diagnostics": false,
+    "elf": "bbfbb18336165f1afc6eb5317f5bc404a201259c6b20620cab897bcf9de0ede9",
+    "external_debug": false,
+    "inputs": "ff49245631af638af3902c17d2af9730edf371f37b537e32bd557d3b06ce15da",
+    "manifest": "10b2844d12b755805c86cbbd465533412687eb183bcb4892654b6a11ae5b8f2a",
+    "ndebug": true,
+    "optimization": "-Os",
+    "override": "0",
+    "runtime": "5a7c5ab5dad8cb5009bf421b6b81a81035f598e892a4894876a15376f1a10cf2",
+    "scenario": "0afe759088213bdeeaad8b152188a14b2634e0e2ce78108e5d8f8f40272e12b0",
+    "tools": "ad7876b12e654c13857aa14b1759ed7676f8fc84a7ba5ca0d81790eb9070e1e2",
+    "workload": "4a6f6b44bbd7791a56d8a5fe34a25cffb1b83ad692e4a18691affb5ad949879b"
+  },
+  "catalogue": "2050f564387d7e69ac4e1bdffa496e38b21291ce93eee4c2fa8fd8ba9be13c6b",
+  "clock": {
+    "calibration": "nominal",
+    "counter": "DWT_CYCCNT",
+    "gap": 84000000,
+    "hz": 84000000,
+    "service": "extended",
+    "status": "ok",
+    "tree": "HSI-PLL84",
+    "width": 32
+  },
+  "compiled": [
+    "window"
+  ],
+  "complete": true,
+  "effective": [
+    "window"
+  ],
+  "extensions": {
+    "origin": "synthetic"
+  },
+  "loss": 0,
+  "loss_overflow": false,
+  "mode": "DIAGNOSTIC",
+  "outcome": "normal",
+  "records": [
+    {
+      "id": "app.cycles",
+      "point": "run",
+      "status": "measured",
+      "subject": 0,
+      "unit": "cycles",
+      "value": 0
+    }
+  ],
+  "schema": "mrubyc-profiler/session/2.0",
+  "session": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "target": {
+    "arena": 30376,
+    "board": "NUCLEO-F401RE",
+    "header": 4,
+    "mcu": "STM32F401RE",
+    "pool": 30720
+  },
+  "tasks": [],
+  "window": "scheduler-v1"
+}

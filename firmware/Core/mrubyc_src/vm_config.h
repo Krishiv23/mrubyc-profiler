@@ -118,9 +118,43 @@
 
 /* Others */
 
-// Compile with debug code.
-#if !defined(NDEBUG)
-#define MRBC_DEBUG
+// MRBC_DEBUG is a presence flag, including when supplied externally as 0.
+// MRBC_RUNTIME_DEBUG controls runtime diagnostics independently of assert().
+// It changes object layouts. Use one setting for all units and rebuild cleanly.
+#if !defined(MRBC_RUNTIME_DEBUG)
+# if !defined(NDEBUG) && !defined(MRBC_DEBUG)
+#  define MRBC_DEBUG
+# endif
+#else
+// Match expanded tokens explicitly. An unknown identifier in #if evaluates to 0.
+# define MRBC_RUNTIME_DEBUG_VALID_0_END 1
+# define MRBC_RUNTIME_DEBUG_VALID_1_END 1
+# define MRBC_RUNTIME_DEBUG_MATCH(x) MRBC_RUNTIME_DEBUG_VALID_##x##_END
+# define MRBC_RUNTIME_DEBUG_VALID(x) MRBC_RUNTIME_DEBUG_MATCH(x)
+# if (MRBC_RUNTIME_DEBUG + 0) < 0
+#  error "MRBC_RUNTIME_DEBUG must be 0 or 1"
+# elif !MRBC_RUNTIME_DEBUG_VALID(MRBC_RUNTIME_DEBUG)
+#  error "MRBC_RUNTIME_DEBUG must be 0 or 1"
+# else
+// Pasting checks the ends only. Reject surviving expressions such as foo && bar.
+#  define MRBC_RUNTIME_DEBUG_TEXT_(x) #x
+#  define MRBC_RUNTIME_DEBUG_TEXT(x) MRBC_RUNTIME_DEBUG_TEXT_(x)
+typedef char mrbc_runtime_debug_must_be_one_token[
+  sizeof(MRBC_RUNTIME_DEBUG_TEXT(MRBC_RUNTIME_DEBUG)) == 2 ? 1 : -1];
+#  undef MRBC_RUNTIME_DEBUG_TEXT
+#  undef MRBC_RUNTIME_DEBUG_TEXT_
+#  if MRBC_RUNTIME_DEBUG
+#   if !defined(MRBC_DEBUG)
+#    define MRBC_DEBUG
+#   endif
+#  elif defined(MRBC_DEBUG)
+#   error "MRBC_RUNTIME_DEBUG=0 conflicts with defined MRBC_DEBUG"
+#  endif
+# endif
+# undef MRBC_RUNTIME_DEBUG_VALID
+# undef MRBC_RUNTIME_DEBUG_MATCH
+# undef MRBC_RUNTIME_DEBUG_VALID_1_END
+# undef MRBC_RUNTIME_DEBUG_VALID_0_END
 #endif
 
 // #define MRBC_NO_TIMER

@@ -64,4 +64,8 @@
 #error "Memory validation requires allocation event profiling"
 #endif
 
+#if defined(MRBC_PROFILE_MODE) || defined(MRBC_PROFILE_MASK)
+#include "../mrubyc/profile_config.h"
+#endif
+
 #endif /* MRUBYC_SRC_PROFILER_CONFIG_H_ */

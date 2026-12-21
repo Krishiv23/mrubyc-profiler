@@ -11,7 +11,6 @@
 
 static unsigned int validation_failures;
 static unsigned int baseline_live;
-static unsigned int baseline_accounting_errors;
 
 static void validation_expect(const char *name, int condition)
 {
@@ -36,7 +35,7 @@ static void validation_check_live(const char *stage)
         stats.live_usable_bytes == walked;
 
     int errors_unchanged =
-        stats.accounting_errors == baseline_accounting_errors;
+        stats.accounting_errors == 0;
 
     int ok = live_matches && errors_unchanged;
 
@@ -72,7 +71,7 @@ static int verify_pattern(const uint8_t *ptr,
     return 1;
 }
 
-void mrbc_memory_validation_run(void)
+unsigned int mrbc_memory_validation_run(void)
 {
 	unsigned int growth_moved = 0;
     struct MRBC_ALLOC_EVENT_STATS before;
@@ -92,8 +91,10 @@ void mrbc_memory_validation_run(void)
     baseline_live =
         mrbc_alloc_calculate_live_usable_bytes();
 
-    baseline_accounting_errors =
-        before.accounting_errors;
+    validation_expect("Initial accounting errors == 0",
+                      before.accounting_errors == 0);
+    validation_expect("Initial allocation failures == 0",
+                      before.failures == 0);
 
     validation_expect(
         "Initial live accounting",
@@ -101,6 +102,9 @@ void mrbc_memory_validation_run(void)
     );
 
     validation_check_live("Initial baseline");
+
+    /* Do not mutate a pool with an unhealthy accounting baseline. */
+    if (validation_failures != 0) goto report_result;
 
     /*
      * TEST 1: Single allocation and free.
@@ -336,6 +340,7 @@ void mrbc_memory_validation_run(void)
     validation_expect("Live memory restored to baseline",
                       final_live == baseline_live);
 
+report_result:
     printf("\r\n=======================================\r\n");
 
     printf("MEMORY VALIDATION: %s (%u failures)\r\n",
@@ -343,6 +348,7 @@ void mrbc_memory_validation_run(void)
            validation_failures);
 
     printf("=======================================\r\n");
+    return validation_failures;
 }
 
 #endif /* MRBC_ENABLE_MEMORY_VALIDATION */

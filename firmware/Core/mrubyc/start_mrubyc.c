@@ -1,6 +1,11 @@
 #include "main.h"
+#include "profile_config.h"
+#include "profile_internal.h"
+#include "profile_experiment.h"
 #include "profiler.h"
 #include "memory_report.h"
+#include "memory_validation.h"
+#include <stdio.h>
 #include "../mrubyc_src/mrubyc.h"
 #include "opcode_cycle_profiler.h"
 #include "task_profiler.h"
@@ -17,20 +22,27 @@ extern const uint8_t bench_preempt[];
 extern volatile uint32_t mrbc_opcode_fetch_count[256];
 #endif
 
+#if MRBC_PROFILE_MODE == PROFILE_LEGACY
 volatile uint32_t benchmark_cycles = 0;
 volatile int benchmark_status = 0;
 
 // opcode_reporter
 extern void opcode_report(uint32_t total_cycles);
+#endif
 
 /* mruby/c プログラムが使うワークメモリの確保 */
 #define MRBC_MEMORY_SIZE (1024*30)
-static uint8_t memory_pool[MRBC_MEMORY_SIZE];
+static _Alignas(void *) uint8_t memory_pool[MRBC_MEMORY_SIZE];
 
 /*! mruby/c プログラムの実行開始
 */
 void start_mrubyc( void )
 {
+#if MRBC_ENABLE_MEMORY_VALIDATION
+  /* A validation image is not a benchmark image. Flush before fatal paths. */
+  printf("\r\nMEMORY VALIDATION RUN: BEGIN\r\n");
+  fflush(stdout);
+#endif
   mrbc_init(memory_pool, MRBC_MEMORY_SIZE);
 
   // ユーザ定義メソッドの登録
@@ -39,13 +51,16 @@ void start_mrubyc( void )
   mrbc_task_profiler_init();
 #endif
 
-  // Register two tasks with different workloads.
+  // Workload creation order is part of the experiment identity.
   mrbc_tcb *task0 = mrbc_create_task(bench_arithmetic, NULL);
   mrbc_tcb *task1 = mrbc_create_task(bench_control, NULL);
   mrbc_tcb *task2 = mrbc_create_task(bench_method, NULL);
   mrbc_tcb *task3 = mrbc_create_task(bench_yield, NULL);
   mrbc_tcb *task4 = mrbc_create_task(bench_preempt, NULL);
 
+#if !MRBC_ENABLE_TASK_PROFILING && !MRBC_ENABLE_MEMORY_VALIDATION
+  (void)task0; (void)task1; (void)task2; (void)task3; (void)task4;
+#endif
 #if MRBC_ENABLE_TASK_PROFILING
   if (task4 != NULL) {
       mrbc_set_task_name(task4, "preempt_test");
@@ -74,6 +89,57 @@ void start_mrubyc( void )
 
 #endif /* MRBC_ENABLE_TASK_PROFILING */
 
+#if MRBC_ENABLE_MEMORY_VALIDATION
+  if (!task0 || !task1 || !task2 || !task3 || !task4) {
+    printf("MEMORY VALIDATION RUN: INCOMPLETE (task creation)\r\n");
+  } else {
+    unsigned int failures = mrbc_memory_validation_run();
+    printf("MEMORY VALIDATION RUN: COMPLETE failures=%u\r\n", failures);
+  }
+  fflush(stdout);
+  return;
+#elif MRBC_PROFILE_MODE == PROFILE_OFF
+#if defined(MRBC_EXPERIMENT_PAIR)
+  if (task0 && task1 && task2 && task3 && task4) experiment_off();
+#else
+  (void)mrbc_run();
+#endif
+#elif PROFILE_ENABLED
+  const void *tasks[] = {task0, task1, task2, task3, task4};
+  profile_handle session = profile_application_prepare(tasks);
+#if defined(MRBC_EXPERIMENT_QUALIFICATION)
+  if (session && !experiment_setup()) {
+    profile_release(session);
+    return;
+  }
+#endif
+  if (!session || !profile_begin(session)) {
+    if (session) profile_release(session);
+    return;
+  }
+#if defined(MRBC_EXPERIMENT_PAIR)
+  int result = experiment_run();
+#else
+  int result = mrbc_run();
+#endif
+  if (profile_finish(session, result)) {
+    /* A failed write leaves an incomplete attempt. Never retry or print a
+       success line outside the serializer. */
+#if defined(MRBC_EXPERIMENT_QUALIFICATION)
+    experiment_disarm();
+#endif
+    bool emitted = profile_emit(session, profile_port_send, NULL);
+    (void)profile_release(session);
+#if defined(MRBC_EXPERIMENT_PAIR)
+    if (emitted) experiment_result(profile.token, result);
+#elif defined(MRBC_EXPERIMENT_QUALIFICATION)
+    /* The independent report timer also needs releasing on sink failure. */
+    experiment_report(emitted ? profile.token : NULL);
+#else
+    (void)emitted;
+#endif
+  }
+#else
 #if MRBC_ENABLE_MEMORY_REPORT
   mrbc_memory_report_start();
 #endif
@@ -105,6 +171,7 @@ void start_mrubyc( void )
 #endif
 
   opcode_report(benchmark_cycles);
+#endif /* MRBC_ENABLE_MEMORY_VALIDATION */
 }
 
 
@@ -131,4 +198,10 @@ int mrbc_hal_flush(int fd)
 }
 void mrbc_hal_abort(const char *s)
 {
+  (void)s;
+  /* mruby/c allocation callers assume fatal exhaustion never returns. */
+  Error_Handler();
+  /* Fail closed even if the platform error handler is changed later. */
+  __disable_irq();
+  for (;;) {}
 }

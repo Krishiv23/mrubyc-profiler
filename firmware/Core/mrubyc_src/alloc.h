@@ -61,6 +61,7 @@ struct MRBC_ALLOC_EVENT_STATS {
     unsigned int live_usable_bytes;
     unsigned int peak_usable_bytes;
 };
+#endif
 
 /*!@brief
   for memory allocation profiling functions.
@@ -71,8 +72,6 @@ struct MRBC_ALLOC_PROF {
   unsigned long max;
   unsigned long min;
 };
-
-#endif
 
 
 struct VM;

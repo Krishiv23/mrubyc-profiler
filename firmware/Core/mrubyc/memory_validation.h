@@ -5,7 +5,8 @@
 
 #if MRBC_ENABLE_MEMORY_VALIDATION
 
-void mrbc_memory_validation_run(void);
+/* Returns the number of failed checks; zero means success. */
+unsigned int mrbc_memory_validation_run(void);
 
 #endif /* MRBC_ENABLE_MEMORY_VALIDATION */
 
