@@ -20,3 +20,47 @@ __pycache__/
 
 # Local STM32CubeIDE preferences
 /firmware/.settings/
+
+# Local research and machine-specific evidence
+/AGENTS.md
+/docs/handover/
+/docs/stage[0-3]/
+/docs/experiments/
+/docs/*.md
+/baseline_results/
+/published_references/
+/profiler_capture/experiments/
+/stage[0-3]_results/
+/codex-session-*.md
+/mrubyc-profiler-handover.md
+/profiler_b0_*.txt
+/profiler_b0_*_logs/
+/profiler_build_matrix_*.txt
+/profiler_build_matrix_*_logs/
+/studio/README.md
+/studio/data/sessions/
+/studio/data/comparisons/
+/tests/stage2/run_contracts.sh
+/tests/stage2/run_legacy.sh
+/tests/stage3/verify_closure.sh
+/tests/stage3/verify_validation.sh
+/tests/stage3/report_demo.sh
+/tests/stage3/check_contract.py
+/tests/stage3/check_validation_docs.py
+/tests/stage3/check_coverage.py
+/tests/stage3/validation_demo.py
+/tests/stage3/check_reporting.py
+/tests/stage3/check_statistics.py
+/tests/stage3/check_validation.py
+/tests/stage3/check_pipeline.py
+/trial.*/
+/reports/
+/captures/
+/backups/
+/recovery/
+/browser-profile*/
+/approved-review.json
+/picocom*.log
+.env
+.env.local
+/public-trial/

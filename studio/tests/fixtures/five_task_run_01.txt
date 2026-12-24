@@ -6,9 +6,9 @@ Registered tasks: 5
 Wrapper entries:       40
 Successful matches:    40
 Unmatched calls:       0
-Last VM argument:      0x20002744
-Registered TCB:        0x200035b4
-Registered VM:         0x200035dc
+Last VM argument:      0x00000010
+Registered TCB:        0x00000020
+Registered VM:         0x00000030
 
 TASK 0: preempt_test
 ----------------------------------------------
@@ -236,9 +236,9 @@ Registered tasks: 5
 Wrapper entries:       40
 Successful matches:    40
 Unmatched calls:       0
-Last VM argument:      0x20002744
-Registered TCB:        0x200035b4
-Registered VM:         0x200035dc
+Last VM argument:      0x00000010
+Registered TCB:        0x00000020
+Registered VM:         0x00000030
 
 TASK 0: preempt_test
 ----------------------------------------------
@@ -466,9 +466,9 @@ Registered tasks: 5
 Wrapper entries:       40
 Successful matches:    40
 Unmatched calls:       0
-Last VM argument:      0x20002744
-Registered TCB:        0x200035b4
-Registered VM:         0x200035dc
+Last VM argument:      0x00000010
+Registered TCB:        0x00000020
+Registered VM:         0x00000030
 
 TASK 0: preempt_test
 ----------------------------------------------
@@ -696,9 +696,9 @@ Registered tasks: 5
 Wrapper entries:       40
 Successful matches:    40
 Unmatched calls:       0
-Last VM argument:      0x20002744
-Registered TCB:        0x200035b4
-Registered VM:         0x200035dc
+Last VM argument:      0x00000010
+Registered TCB:        0x00000020
+Registered VM:         0x00000030
 
 TASK 0: preempt_test
 ----------------------------------------------

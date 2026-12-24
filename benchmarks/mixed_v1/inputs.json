@@ -1,0 +1,137 @@
+{
+  "fresh-128": {
+    "bench_arithmetic": {
+      "c_sha256": "33aeca515cd20dc9e6890d208e287ba6a8755d4a2759cae152ea4f161c096c4d",
+      "ruby_sha256": "f9c2ff9b54e2aca15a1ff4c30d85e72bd346ada8912aa543cfdc873d63d352fc",
+      "sha256": "6163ab896626be73f0a7e751849c7f3aad9a9479dc73d23e15ca3c7d59998b7e"
+    },
+    "bench_control": {
+      "c_sha256": "6dac3d76df294a21f4ffc43c9363bb5a231f3880043def09450c921e2ed59ad6",
+      "ruby_sha256": "578cf286173d2add0c6e6f7a23ae737ad05ca2d362f3322709db951230709369",
+      "sha256": "ad023c7a037d8df99d6bdff2ec13bf424df9b828946ba79f6d1b38b414c51ae5"
+    },
+    "bench_method": {
+      "c_sha256": "595ff9666b237331b5bb08b62d4da0dc22c89ab1c62a529f0894ba9ee25e59d8",
+      "ruby_sha256": "0244286d80cc338a948a0a9fd2f9111484f4dc7a2a406421244375dedb9a2f4e",
+      "sha256": "c4c45cc8fc2174f4b6a305fd98d7c0674efadb4923236535e7862a0ed1d70317"
+    },
+    "bench_preempt": {
+      "c_sha256": "ff7b5e264cf060ab602707de7eab45093edea13efc3e22e6fee3a99372aafebc",
+      "ruby_sha256": "d01f476a2208eb506d9183c374b598e2b3ff72c3667d89b42170654917ea31fb",
+      "sha256": "74d5acd03ec16c198cfc270ba37a62ceced1584ed5deca2e237f3cde1722eec4"
+    },
+    "bench_yield": {
+      "c_sha256": "6e5188a66585dca1fa9bc8fd419b5872801fac0268b774cef5c33846eca7e9a4",
+      "ruby_sha256": "07a9123d940d2657faf3c3bace8c455cbbcc57bd67ac65a2e8f368e8d139e7e0",
+      "sha256": "937d656993c43f9032ea57f5142c74d86816fa9643e5a8d2ccd96721291f088e"
+    }
+  },
+  "fresh-32": {
+    "bench_arithmetic": {
+      "c_sha256": "ee78dddcb5bb024509a609c54d2b1d11e9c2796ad619035d1cd814ca1e45521b",
+      "ruby_sha256": "d939d4d2ed961191976b058fd96833f111d0fddb80a5d2b5e197362513322cf6",
+      "sha256": "abd10c4e8137d0a7db72b9d38cf8d5af07e47e762f92c1435737eb9137d67601"
+    },
+    "bench_control": {
+      "c_sha256": "9f49046afb7797320053b6cb93d730d665e0ed57e0467848ed46db3cf088675f",
+      "ruby_sha256": "fb2324278b42f517ffa40343091eaa00915a76c3173b90300bdf6fcba71ccc10",
+      "sha256": "e769705922fccdbfd736bff43d827e088ae35752ab5f275570cbc6a085bdb342"
+    },
+    "bench_method": {
+      "c_sha256": "3c25844f264544208d4fb9cecf9e648b088e646daecbaa2f3a42f6558f564a0e",
+      "ruby_sha256": "b8c7a4ac0dc634dde64dc3f184d02a84e69c2772ae2098ca9900b0355fd08b52",
+      "sha256": "3db657eab1dffa63e9a61a0c9981804c434b1e24232517d77f676bef3f820fbe"
+    },
+    "bench_preempt": {
+      "c_sha256": "ff7b5e264cf060ab602707de7eab45093edea13efc3e22e6fee3a99372aafebc",
+      "ruby_sha256": "d01f476a2208eb506d9183c374b598e2b3ff72c3667d89b42170654917ea31fb",
+      "sha256": "74d5acd03ec16c198cfc270ba37a62ceced1584ed5deca2e237f3cde1722eec4"
+    },
+    "bench_yield": {
+      "c_sha256": "6e5188a66585dca1fa9bc8fd419b5872801fac0268b774cef5c33846eca7e9a4",
+      "ruby_sha256": "07a9123d940d2657faf3c3bace8c455cbbcc57bd67ac65a2e8f368e8d139e7e0",
+      "sha256": "937d656993c43f9032ea57f5142c74d86816fa9643e5a8d2ccd96721291f088e"
+    }
+  },
+  "fresh-64": {
+    "bench_arithmetic": {
+      "c_sha256": "758e8b43d3517f8b3c2b39ed1ba89380f3c6f65dadbe5cb08302d35594e062ac",
+      "ruby_sha256": "0208007beceb563cb913a2374862cbdc00183c938404880ffcf36451a6c70f71",
+      "sha256": "6d1bf8a823f15a589d89e9337a6139ef03a0ced37b41895994ba08269818a8b5"
+    },
+    "bench_control": {
+      "c_sha256": "3605feffc967120f2eaf2d4e4d95ba2e0d8e396632d9187fa46fe4762b5388b6",
+      "ruby_sha256": "931270f205548bedc5f8b49687d4cdd9f3ca78dc07f282c4043932abe6f28891",
+      "sha256": "b3e81dfa7fb691c0d48b8ae0495b6c57e829fa37411fbaa177559c202dc8bad1"
+    },
+    "bench_method": {
+      "c_sha256": "82444cff8991bde111f1e372b9e95cbb270893c6519995995f69c7b95c8951d2",
+      "ruby_sha256": "90e4c46b723d5621ec407c7dcba7e5d2c6186e6c1a8444a9529cb72a854337bf",
+      "sha256": "5f76776f57c8bfcb094ae18ac03bffe864e29a13a4bcfaa6c3236c51512a4e4e"
+    },
+    "bench_preempt": {
+      "c_sha256": "ff7b5e264cf060ab602707de7eab45093edea13efc3e22e6fee3a99372aafebc",
+      "ruby_sha256": "d01f476a2208eb506d9183c374b598e2b3ff72c3667d89b42170654917ea31fb",
+      "sha256": "74d5acd03ec16c198cfc270ba37a62ceced1584ed5deca2e237f3cde1722eec4"
+    },
+    "bench_yield": {
+      "c_sha256": "6e5188a66585dca1fa9bc8fd419b5872801fac0268b774cef5c33846eca7e9a4",
+      "ruby_sha256": "07a9123d940d2657faf3c3bace8c455cbbcc57bd67ac65a2e8f368e8d139e7e0",
+      "sha256": "937d656993c43f9032ea57f5142c74d86816fa9643e5a8d2ccd96721291f088e"
+    }
+  },
+  "retain-64": {
+    "bench_arithmetic": {
+      "c_sha256": "758e8b43d3517f8b3c2b39ed1ba89380f3c6f65dadbe5cb08302d35594e062ac",
+      "ruby_sha256": "0208007beceb563cb913a2374862cbdc00183c938404880ffcf36451a6c70f71",
+      "sha256": "6d1bf8a823f15a589d89e9337a6139ef03a0ced37b41895994ba08269818a8b5"
+    },
+    "bench_control": {
+      "c_sha256": "3605feffc967120f2eaf2d4e4d95ba2e0d8e396632d9187fa46fe4762b5388b6",
+      "ruby_sha256": "931270f205548bedc5f8b49687d4cdd9f3ca78dc07f282c4043932abe6f28891",
+      "sha256": "b3e81dfa7fb691c0d48b8ae0495b6c57e829fa37411fbaa177559c202dc8bad1"
+    },
+    "bench_method": {
+      "c_sha256": "d73776cc0e24657a2edd5adcc121dc3327a0c663ec5d7919465437855ac2bec6",
+      "ruby_sha256": "fabf77a728449769eb12b2ab968fa42ba6861a48ec8b433b33653ad95b9c667f",
+      "sha256": "95e1fbfdd39bcb080b5db1a162359df00175c955bf034da19d0ccf59d38b41ef"
+    },
+    "bench_preempt": {
+      "c_sha256": "ff7b5e264cf060ab602707de7eab45093edea13efc3e22e6fee3a99372aafebc",
+      "ruby_sha256": "d01f476a2208eb506d9183c374b598e2b3ff72c3667d89b42170654917ea31fb",
+      "sha256": "74d5acd03ec16c198cfc270ba37a62ceced1584ed5deca2e237f3cde1722eec4"
+    },
+    "bench_yield": {
+      "c_sha256": "6e5188a66585dca1fa9bc8fd419b5872801fac0268b774cef5c33846eca7e9a4",
+      "ruby_sha256": "07a9123d940d2657faf3c3bace8c455cbbcc57bd67ac65a2e8f368e8d139e7e0",
+      "sha256": "937d656993c43f9032ea57f5142c74d86816fa9643e5a8d2ccd96721291f088e"
+    }
+  },
+  "reuse-64": {
+    "bench_arithmetic": {
+      "c_sha256": "758e8b43d3517f8b3c2b39ed1ba89380f3c6f65dadbe5cb08302d35594e062ac",
+      "ruby_sha256": "0208007beceb563cb913a2374862cbdc00183c938404880ffcf36451a6c70f71",
+      "sha256": "6d1bf8a823f15a589d89e9337a6139ef03a0ced37b41895994ba08269818a8b5"
+    },
+    "bench_control": {
+      "c_sha256": "3605feffc967120f2eaf2d4e4d95ba2e0d8e396632d9187fa46fe4762b5388b6",
+      "ruby_sha256": "931270f205548bedc5f8b49687d4cdd9f3ca78dc07f282c4043932abe6f28891",
+      "sha256": "b3e81dfa7fb691c0d48b8ae0495b6c57e829fa37411fbaa177559c202dc8bad1"
+    },
+    "bench_method": {
+      "c_sha256": "de8751a1c5b16588d44765611b1609808a8823468bf1a9825d3af2bb0ef61b1b",
+      "ruby_sha256": "7b2161186148726a9809280f61e99d80643e9b64e7405bb40e7de21afe9a3589",
+      "sha256": "ecc4f6651d76b65a03caec213a9d0901c274b04c09e252d80ee1bd3b25dbfb2f"
+    },
+    "bench_preempt": {
+      "c_sha256": "ff7b5e264cf060ab602707de7eab45093edea13efc3e22e6fee3a99372aafebc",
+      "ruby_sha256": "d01f476a2208eb506d9183c374b598e2b3ff72c3667d89b42170654917ea31fb",
+      "sha256": "74d5acd03ec16c198cfc270ba37a62ceced1584ed5deca2e237f3cde1722eec4"
+    },
+    "bench_yield": {
+      "c_sha256": "6e5188a66585dca1fa9bc8fd419b5872801fac0268b774cef5c33846eca7e9a4",
+      "ruby_sha256": "07a9123d940d2657faf3c3bace8c455cbbcc57bd67ac65a2e8f368e8d139e7e0",
+      "sha256": "937d656993c43f9032ea57f5142c74d86816fa9643e5a8d2ccd96721291f088e"
+    }
+  }
+}

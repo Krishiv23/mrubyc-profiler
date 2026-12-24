@@ -11,11 +11,11 @@ import firmware_provenance as fp
 app = Path("firmware/Core/mrubyc")
 vm = Path("firmware/Core/mrubyc_src")
 tests = Path("tests/stage2")
-firmware = fp.tree(Path("firmware"))
 
 
-def build(path, debug):
-    path.mkdir()
+def recipe(debug, *, single=False):
+    """The same reviewed settings for native reports and bounded benchmark builds."""
+    firmware = fp.tree(Path("firmware"))
     cc = Path(shutil.which("cc")).resolve()
     settings = ["-std=c11", "-O1", "-g", "-Wall", "-Wextra",
                 "-D_POSIX_C_SOURCE=200809L", "-DMRBC_PROFILE_HOST=1", "-DMRBC_PROFILE_MODE=1",
@@ -27,17 +27,31 @@ def build(path, debug):
     files = [*vm.glob("*.c"), *app.glob("bench_*.c"), app/"start_mrubyc.c",
              *app.glob("profile_*.c"), tests/"test_report.c", tests/"port.c"]
     files.remove(app/"profile_report.c")  # included by the boundary fixture
+    if single:
+        runner = Path("tests/stage3/native_once.c")
+        files[files.index(tests/"test_report.c")] = runner
     sources = sorted(map(str, files))
     side = dict(firmware=firmware, fixture={str(p):fp.sha(p) for p in
                 [tests/"test_report.c", tests/"port.c", tests/"port.h", Path("tests/stage0/host/main.h")]},
                 flags=settings, sources=sources, cc=str(cc), compiler=fp.sha(cc),
                 version=fp.output(cc,"--version"), ruby=fp.ruby_inputs(Path("firmware"),firmware))
+    if single:
+        side["fixture"][str(runner)] = fp.sha(runner)
+    return side
+
+
+def build(path, debug, *, single=False):
+    path.mkdir()
+    side = recipe(debug, single=single)
+    cc, settings, sources = side["cc"], side["flags"], side["sources"]
     side["tag"] = "p"+fp.identity(side)
     args = [str(cc), *settings, "-DMRBC_PROFILE_TAG="+side["tag"], *sources, "-lm", "-o", str(path/"emitter")]
     print(args,flush=True)
     subprocess.run(args,check=True)
     side["elf"] = fp.sha(path/"emitter")
     fp.dump(path/"native.json",side)
+    if single:
+        return
     subprocess.run(["./emitter"],cwd=path,check=True,timeout=30)
     print(path,side["elf"],flush=True)
 
@@ -45,5 +59,6 @@ def build(path, debug):
 if __name__ == "__main__":
     directory=Path(sys.argv[1])
     directory.mkdir()
+    single = sys.argv[2:] == ["--single"]
     for name in ["P","C"]:
-        build(directory/name, name=="C")
+        build(directory/name, name=="C", single=single)

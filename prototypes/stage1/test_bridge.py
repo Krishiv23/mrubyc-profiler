@@ -4,6 +4,9 @@ from copy import deepcopy
 import json
 from pathlib import Path
 import unittest
+import os
+
+archive = unittest.skipUnless(os.environ.get("MRUBYC_ARCHIVE_TESTS") == "1", "requires original integration archive")
 import sys
 
 from active_summary import active
@@ -13,8 +16,7 @@ from report import rowkey, loads
 from studio_bridge import aggregate, gate, legacy
 from transport import encode, plan
 
-FROZEN = json.loads(Path("stage0_results/s07_close01/c/registry.json").read_bytes())["references"]
-ELFS = {row["elf"] for row in FROZEN.values()}
+from profile_capture import FROZEN as ELFS
 STUDIO = Path("studio/tests/fixtures/five_task_run_01.txt")
 KEY = ("app.cycles", 0, "run")
 
@@ -26,7 +28,9 @@ class Bridge(unittest.TestCase):
         sys.path.insert(0, studio)
         cls.addClassCleanup(sys.path.remove, studio)
 
+    @archive
     def test_archived_observations(self):
+        FROZEN = json.loads(Path("stage0_results/s07_close01/c/registry.json").read_bytes())["references"]
         root = Path("stage0_results/s06_exec_4c5hZa/e/refs")
         counts = Counter()
         for i, tag in enumerate("CPPC"*5, 1):

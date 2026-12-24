@@ -24,9 +24,12 @@ WORK = ("arithmetic", "control", "method", "yield", "preempt")
 QUAL = ("TURN", "SERVICE", "TICK", "ENTER", "RETURN", "MOVE", "COMMIT", "HEARTBEAT",
         "INTENT", "BOUNDARY", "DONE")
 IRQ = ("PAIR", "IRQCFG", "IRQTEST", "IRQ", "IRQBODY", "CLOCK", "EMPTY", "MSP")
-FROZEN = frozenset(x["elf"] for x in json.loads(
-    (ROOT/"stage0_results/s07_close01/c/registry.json").read_bytes())["references"].values())
-
+# Historical images must never enter the production capture protocol.
+FROZEN = frozenset({
+    "a7a3b6471be93d435d1068d01c4ae27c756dabeef2ed86b05263c789c0032f93",
+    "a505ce78da1411dfd4453ffcbc064d84eb6422c69e278a8616d4b96a125394ec",
+    "e4b177e21c13e9120c0be51279cb0482d5f741a8d17da03adeaae9f6af746783",
+})
 
 def _caps(mask):
     require(type(mask) is int and 0 <= mask <= 127, "unknown SUMMARY mask")
@@ -242,6 +245,75 @@ def ingest(bundle, path, raw, log, basis=None):
     except (ValueError, OSError, TypeError, KeyError, AttributeError) as error:
         fp.dump(path/"failure.json",dict(error=str(error), raw_sha256=fp.digest(raw)))
         raise
+
+
+def offline_plan(ref, sid, method, head):
+    require(re.fullmatch("[0-9a-f]{32}", sid) and int(sid,16), "offline token")
+    require(method in ("generate","native-exec","native-replay","import"), "offline method")
+    return dict(schema="mrubyc-profiler/offline-reservation/1", method=method,
+                experiment_head=head, binding=fp.identity(ref),
+                expected=dict(ref["expected"],session=sid))
+
+
+def offline_request(ref, sid):
+    if "execution" in ref:
+        return (sid+"007fB\n").encode()
+    if "request" in ref:
+        require(ref["request"][:32] == sid, "wrong replay token")
+        return (ref["request"]+"\n").encode()
+    return b""  # synthetic frames have no UART exchange
+
+
+def reserve_offline(path, ref, method, head):
+    """Use the ledger's exclusive token directory, without a programming attestation."""
+    plan = offline_plan(ref,path.name,method,head)
+    path.mkdir(mode=0o700)
+    fp.dump(path/"plan.json",plan)
+    with (path/"request").open("xb") as out:
+        out.write(offline_request(ref,path.name))
+
+
+def verify_offline(path, ref, method, head):
+    plan = offline_plan(ref,path.name,method,head)
+    actual = json.loads((path/"plan.json").read_bytes(),object_pairs_hook=unique)
+    require(fp.identity(plan)==fp.identity(actual) and
+            (path/"request").read_bytes()==offline_request(ref,path.name), "offline reservation mismatch")
+    return plan
+
+
+def decode_offline(raw, ref, plan):
+    expected = plan["expected"]
+    if "execution" in ref:
+        require(plan["method"] == "native-exec", "native execution required")
+        session, _ = split(raw, dict(expected=expected,recipe=ref["recipe"],service="B",experiment="none"))
+    else:
+        if "request" in ref:
+            require(fp.digest(raw)==ref["raw_sha256"], "recorded capture mismatch")
+            raw = raw.removeprefix(("BUILD "+ref["recipe"]+"\n").encode())
+        session, = aggregate(raw,expected,set(),FROZEN).reports
+    require(session["complete"] and session["outcome"]=="normal" and not session["loss"]
+            and not session["loss_overflow"], "unusable result")
+    require(not ref.get("request","").endswith("U") or session["clock"]["status"]!="ok",
+            "unassured timing")
+    return session
+
+
+def offline_receipt(path, ref, method, head, raw):
+    plan = verify_offline(path,ref,method,head)
+    require((path/"attempt.raw").read_bytes()==raw and not (path/"failure.json").exists(),
+            "offline capture conflict")
+    require(not (path/"rejection").exists(), "pending negative disposition")
+    if method=="native-exec":
+        require((path/"application.raw").read_bytes()==raw and
+                (path/"index.txt").read_bytes()==b"application "+offline_request(ref,path.name),
+                "native evidence mismatch")
+    session = decode_offline(raw,ref,plan)
+    receipt = dict(plan=fp.identity(plan),raw_sha256=fp.digest(raw),measurement=fp.identity(session),
+                   method=method,clock_origin="synthetic", eligibility="blocked")
+    if ref.get("execution") == "mixed-v1":
+        from profile_workloads import check_result
+        receipt["result_sha256"] = check_result(path,ref["benchmark"],path.name)
+    return receipt
 
 
 def main():

@@ -2,6 +2,9 @@ import json
 from copy import deepcopy
 from pathlib import Path
 import unittest
+import os
+
+archive = unittest.skipUnless(os.environ.get("MRUBYC_ARCHIVE_TESTS") == "1", "requires original integration archive")
 from zlib import crc32
 
 from catalogue import CAT, STATES
@@ -275,6 +278,7 @@ class Framing(unittest.TestCase):
 
 
 class Compatibility(unittest.TestCase):
+    @archive
     def test_original_archive(self):
         data = Path("baseline_results/b0_official_10runs.txt").read_bytes()
         result = reference_capture(data)
@@ -284,6 +288,7 @@ class Compatibility(unittest.TestCase):
             with self.assertRaises(ValueError):
                 reference_capture(broken)
 
+    @archive
     def test_real_provenance(self):
         c, p = [bundle_ids("stage0_results/s05_ref01/c/R0-" + name + "1") for name in "CP"]
         self.assertNotEqual(c["elf"], p["elf"])

@@ -1,125 +1,46 @@
 # mruby/c Profiler
 
-An experimental profiling and analysis toolkit for [mruby/c](https://github.com/mrubyc/mrubyc) running on an STM32F401RE development board (NUCLEO-F401RE).
+mruby/c Profiler is an embedded profiling and analysis toolchain for the NUCLEO-F401RE. Firmware hooks measure application, task, scheduler and memory activity. Host tools preserve experiments, validate measurements, compare eligible observations and generate standalone reports. Profiler Studio imports and compares the existing UART report format.
 
-The repository contains two main components:
+The toolchain helps investigate where a small mruby/c application spends time, how its tasks behave and how allocation changes with a workload. Native benchmarks run the actual mruby/c scheduler and application code under a synthetic clock. They provide functional and count comparisons, with no STM32 timing claim.
 
-- **Firmware profiler:** instrumentation integrated into mruby/c to collect VM, opcode, task-scheduler and allocator measurements.
-- **Profiler Studio:** a local web application for importing, inspecting and comparing profiler captures.
+```mermaid
+flowchart LR
+  A[Ruby workloads] --> B[mrbc bytecode]
+  B --> C[mruby/c firmware or native runner]
+  C --> D[M2 capture and journal]
+  D --> E[validation and eligibility]
+  E --> F[statistics and engineering report]
+  G[Legacy UART report] --> H[Profiler Studio]
+```
 
-This is a research prototype, not a production-ready profiling framework.
+## Implemented capabilities
 
-## Hardware and environment
+- Firmware modes retain legacy behavior by default. Explicit OFF and SUMMARY builds select bounded instrumentation. SUMMARY records VM dispatches, task cycles and completions, scheduler state and response observations, heap snapshots and allocation traffic.
+- Legacy firmware profiling includes opcode frequencies and opcode cycle reports. Profiler Studio can import, inspect and compare compatible legacy UART sessions.
+- The host pipeline binds workload and build identities, reserves one-use capture tokens, retains failures, checks M2 framing and measurement validity, and limits comparisons to eligible observations.
+- A versioned native benchmark suite varies array allocation strategies and workload sizes. Matched observations support descriptive paired statistics. Reports export terminal, JSON, CSV, Markdown and standalone HTML views.
 
-- Board: NUCLEO-F401RE
-- MCU: STM32F401RE, ARM Cortex-M4
-- Configured system clock: 84 MHz
-- Firmware development environment: STM32CubeIDE
-- Studio: Python, FastAPI and a browser-based interface
+## Try it on Fedora
 
-## Firmware instrumentation
+```bash
+git clone https://github.com/Krishiv23/mrubyc-profiler.git
+cd mrubyc-profiler
+export PYTHONPATH=.:tests/stage2:studio/src:prototypes/stage1
+export MRUBYC_BYTECODE=bundled
+python3 -B profile_pipeline.py . all benchmarks
+mkdir -p trial.demo
+python3 -B profile_pipeline.py ./trial.demo/run suite bench-prepare
+python3 -B profile_pipeline.py ./trial.demo/run suite bench-run
+python3 -B profile_pipeline.py ./trial.demo/run suite report --out ./trial.demo/report
+```
 
-The firmware includes:
+Use a new `trial.*` directory for each run. The complete procedure, expected exit codes and optional compiler workflow are in [HOW_TO_RUN.md](HOW_TO_RUN.md).
 
-- Opcode execution-frequency counters.
-- Per-opcode cycle measurements.
-- Per-task VM execution measurements, including dispatch counts and execution-cycle statistics.
-- Task return and scheduler-event counters, including voluntary yields, time-slice expirations and scheduler preemption requests.
-- Allocator event counters and memory-usage measurements.
-- UART profiler reports for offline analysis.
+## Layout
 
-### Measurement interpretation
+`firmware/` contains the STM32CubeIDE project and vendored mruby/c, CMSIS and HAL code. `studio/` contains the current FastAPI application. `benchmarks/` contains versioned Ruby inputs and pinned bytecode. Root `profile_*.py` modules provide the host pipeline. `prototypes/stage1/` holds the maintained M2 schemas and decoder. `tests/` holds host and firmware regression fixtures.
 
-Per-opcode cycle measurements include opcode dispatch and handler execution. They should not be interpreted as isolated intrinsic instruction costs.
+The measurement definitions and safeguards are in [MEASUREMENT_SPECIFICATION.md](MEASUREMENT_SPECIFICATION.md). Legacy physical reports have their original semantics. Production SUMMARY capture repeatability, hardware timing, counter wrap, interrupt effects, stack use, UART cost and matched overhead still require physical qualification. Synthetic timing cannot establish target performance. Statistical hotspot sampling, event tracing and integration of the new pipeline into Studio are future work.
 
-Task measurements wrap VM execution and measure the time spent inside the VM run call.
-
-The scheduler preemption metric counts requests; it does not independently prove that a context switch occurred.
-
-Instrumentation itself adds runtime overhead. Measurements should therefore be interpreted in the context of the instrumentation configuration.
-
-## Profiler Studio
-
-Profiler Studio is a local FastAPI application that provides:
-
-- Capture and session import.
-- Report parsing and inspection.
-- Opcode, task and memory views.
-- Session comparison.
-- JSON and CSV exports.
-
-See [studio/README.md](studio/README.md) for installation and usage.
-
-## Build firmware
-
-Import the `firmware/` project into STM32CubeIDE and generate fresh Release Makefiles. Older generated Makefiles may still reference the original workspace. See [build isolation and reviewed bytecode](docs/stage0-corrective-maintenance.md).
-
-After the build files have been generated, a command-line build can be run from the repository root:
-
-    cd firmware/Release
-    make clean
-    make -j"$(nproc)" all
-
-The generated Debug and Release build directories are excluded from version control.
-
-## Run Profiler Studio
-
-From the repository root:
-
-    python3 -m venv .venv
-    .venv/bin/python -m pip install -r studio/requirements.txt
-
-    PYTHONPATH=studio/src \
-      .venv/bin/python -m uvicorn \
-      mrubyc_profiler_studio.web.app:app \
-      --host 127.0.0.1 --port 8765
-
-Open http://127.0.0.1:8765/ in your browser.
-
-## Run tests
-
-Install the development dependencies:
-
-    .venv/bin/python -m pip install -r studio/requirements-dev.txt
-
-Run the test suite:
-
-    PYTHONPATH=studio/src \
-      .venv/bin/python -m pytest -q studio/tests
-
-## Repository layout
-
-    firmware/
-      Core/
-        mrubyc/       Profiler instrumentation and benchmark programs
-        mrubyc_src/   mruby/c runtime and instrumentation changes
-      Drivers/        CMSIS and STM32 HAL components
-
-    docs/
-      experiments/   Experimental methodology and results
-
-    profiler_capture/
-      experiments/   Archived benchmark workload sources
-
-    studio/
-      src/            Profiler Studio application
-      tests/          Parser, session and comparison tests
-      data/
-        sessions/     Imported sessions and source captures
-        comparisons/ Saved comparison records
-
-## Experimental data and limitations
-
-The included arithmetic experiment compares a 5,000-iteration workload against a 10,000-iteration workload. The archived candidate and baseline sources are kept separately under `profiler_capture/experiments/arithmetic_2x/`.
-
-The experiment methodology, results and limitations are documented in `docs/experiments/arithmetic-workload-scaling.md`. Raw UART captures are retained with their imported session records under `studio/data/sessions/`.
-
-The saved experiment is based on individual captures, not repeated statistical trials. It should be treated as an initial measurement, not evidence of statistically established performance improvement or scaling.
-
-Some imported session metadata, such as firmware revision and target identification, is unavailable. The comparison system reports compatibility warnings where appropriate.
-
-The current project does not provide a complete scheduler execution trace, allocation-site attribution or a general-purpose profiling transport.
-
-## Licensing
-
-Original contributions in this repository are licensed under the BSD 3-Clause License; see [LICENSE](LICENSE). Third-party components retain their respective license terms and notices, which are not replaced by the repository license. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The upstream mruby/c license is retained under `firmware/Core/mrubyc_src/LICENSE`.
+Fedora 45 was used for host verification. STM32CubeIDE and the NUCLEO-F401RE are optional for firmware work. The repository license is [LICENSE](LICENSE). Third-party notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), alongside unchanged vendored license files.
