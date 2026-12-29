@@ -1,6 +1,16 @@
 # Measurement specification
 
-This specification describes the current firmware SUMMARY mode and the host validation contract. It does not certify target timing. The typed source catalogue is `prototypes/stage1/catalogue.psv`; firmware serialization is in `firmware/Core/mrubyc/profile_report.c`. Tests check the catalogue and decoder together.
+This specification covers default legacy UART, experimental SUMMARY and host validation. It does not certify target timing. The typed source catalogue is `prototypes/stage1/catalogue.psv`; firmware serialization is in `firmware/Core/mrubyc/profile_report.c`. Tests check the catalogue and decoder together.
+
+## Default legacy UART
+
+The application counter spans mrbc_run after initialization and task creation, before printing. The 32-bit DWT window wraps after about 51.13 seconds at 84 MHz. Microseconds are floor(cycles × 1,000,000 / clock Hz). Legacy counters do not prove absence of wrap. Task VM cycles sum timed dispatch calls, including interrupt and runtime work. Averages use integer division. Tracked VM share divides by total registered VM cycles. Benchmark share uses whole-window cycles when consistent. Shares are rounded to tenths of a percent. A zero denominator gives N/A. Owner changes compare adjacent dispatched identities. Yield calls, time-slice expirations, preemption requests and actual changes measure different events.
+
+Opcode frequencies count fetch observations. Per-opcode samples include dispatch and handler execution. Counters and sampling calls perturb timing. Current text reports total observed opcode cycles, sample count and cycles per sample truncated to hundredths. Historical Average cycles/fetch uses whole-window cycles divided by fetches. These averages are distinct. Per-opcode totals use 32-bit counters. Neither timing series gives exclusive Ruby costs.
+
+The memory window starts after task setup. Before and after used/free bytes and block transitions describe the pool. Historical Fragmentation is a transition count. Successful request bytes measure traffic. Peak live usable bytes measure concurrent usable allocation. Block-walk checks reconcile live bytes. Accounting errors invalidate the observation. No fixed overhead correction is applied.
+
+Studio retains raw file identities and normalized per-report fingerprints. The supported full legacy frame starts at TASK PERFORMANCE REPORT and ends after Total measured opcode cycles at the final separator. Missing optional data can produce partial views. Duplicate occurrences are retained for inspection. Only complete descriptive imports can enter the descriptive comparison, and identical report fingerprints are rejected. Legacy text has no authenticated target, workload or clock binding. Always record source, build, reset conditions and task mapping separately.
 
 ## Modes and admission
 
@@ -72,3 +82,14 @@ The unit, capability and validity columns below come from the maintained typed c
 |alloc.resizes|Realloc attempts|count|raw realloc entry|alloc|event coverage|Include null, zero, moving and failed calls|
 |alloc.failures|Failed requests|count|out of memory branch|alloc|record available|Before abort, exclude invalid pool init|
 |alloc.errors|Accounting errors|count|checked update and reconcile|alloc|detector active|Underflow, overflow or mismatch, exclude ordinary OOM|
+
+
+## Studio evidence display
+
+The SUMMARY inspector exposes all 40 catalogue definitions with their canonical ID, unit, scope, interpretation and validity requirements. The displayed observations retain task lifetime, point, availability, coverage and validation reason. Missing values stay unavailable. The versioned Studio API serializes integers outside JavaScript’s safe range as decimal strings and preserves exact statistical fractions as rational strings.
+
+M2 syntax and CRC checks establish frame integrity. Imported M2 fields and structured session claims require separate firmware and execution provenance. Studio retains them for restricted inspection. A successful supervised native process can support functional and allocation observations. Its timebase stays synthetic. A matched review binds the exact design, journal heads, workloads and paired measurement identities before an application contrast is eligible. A generated report may document a prohibited comparison.
+
+The Tasks workspace separates lifetime IDs from task names. Native charts admit only validated cycle measurements with valid timing assurance. Legacy VM share remains descriptive and interrupt-inclusive. A missing latency population is unavailable rather than evidence of zero delay.
+
+Standalone M2 diagnosis records what the bytes establish, including missing END, bad CRC, incomplete framing or a diagnostic response. A BUILD banner alone cannot establish build identity or process disposition. Validated attempt records supply those conclusions when the associated evidence supports them.

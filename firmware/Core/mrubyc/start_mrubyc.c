@@ -12,11 +12,31 @@
 #include "../mrubyc_src/profiler_config.h"
 
 
+#ifndef MRBC_BENCH_SINGLE
+#define MRBC_BENCH_SINGLE 0
+#endif
+
+#if __has_include("custom_tasks.h")
+#include "custom_tasks.h"
+#endif
+
+#ifdef PROFILER_CUSTOM
+#if MRBC_PROFILE_MODE != PROFILE_LEGACY || MRBC_BENCH_SINGLE || MRBC_ENABLE_MEMORY_VALIDATION || !MRBC_ENABLE_TASK_PROFILING
+#error "Restore default tasks before selecting a controlled configuration"
+#endif
+#elif MRBC_BENCH_SINGLE
+#if MRBC_PROFILE_MODE != PROFILE_LEGACY || MRBC_ENABLE_MEMORY_VALIDATION || !MRBC_ENABLE_TASK_PROFILING
+#error "The single benchmark requires legacy task profiling in a benchmark image"
+#endif
+#include "../mrubyc_src/global.h"
+extern const uint8_t bench_single[];
+#else
 extern const uint8_t bench_arithmetic[];
 extern const uint8_t bench_control[];
 extern const uint8_t bench_method[];
 extern const uint8_t bench_yield[];
 extern const uint8_t bench_preempt[];
+#endif
 
 #if MRBC_ENABLE_OPCODE_COUNTING
 extern volatile uint32_t mrbc_opcode_fetch_count[256];
@@ -51,6 +71,24 @@ void start_mrubyc( void )
   mrbc_task_profiler_init();
 #endif
 
+#ifdef PROFILER_CUSTOM
+  for (size_t i = 0; i < sizeof profiler_registry / sizeof profiler_registry[0]; ++i) {
+    mrbc_tcb *task = mrbc_create_task(profiler_registry[i].code, NULL);
+    if (!task || mrbc_task_profiler_register(task) < 0) {
+      printf("Task %s creation or registration failed\r\n", profiler_registry[i].name);
+      fflush(stdout);
+      return;
+    }
+    mrbc_set_task_name(task, profiler_registry[i].name);
+  }
+#elif MRBC_BENCH_SINGLE
+  mrbc_tcb *single = mrbc_create_task(bench_single, NULL);
+  if (!single || mrbc_task_profiler_register(single) != 0) {
+    printf("Single benchmark: task creation or registration failed\r\n");
+    return;
+  }
+  mrbc_set_task_name(single, "single");
+#else
   // Workload creation order is part of the experiment identity.
   mrbc_tcb *task0 = mrbc_create_task(bench_arithmetic, NULL);
   mrbc_tcb *task1 = mrbc_create_task(bench_control, NULL);
@@ -88,6 +126,7 @@ void start_mrubyc( void )
    }
 
 #endif /* MRBC_ENABLE_TASK_PROFILING */
+#endif /* MRBC_BENCH_SINGLE */
 
 #if MRBC_ENABLE_MEMORY_VALIDATION
   if (!task0 || !task1 || !task2 || !task3 || !task4) {
@@ -170,6 +209,17 @@ void start_mrubyc( void )
   mrbc_memory_report_finish();
 #endif
 
+#if MRBC_BENCH_SINGLE
+  /* Read the actual Ruby result outside the measured window. */
+  mrbc_value *value = mrbc_get_global(mrbc_str_to_symid("$single_checksum"));
+  if (value && mrbc_type(*value) == MRBC_TT_INTEGER) {
+    long checksum = (long)mrbc_integer(*value);
+    printf("Single checksum: %ld status=%d %s\r\n", checksum, benchmark_status,
+           checksum == 27454 && benchmark_status == 0 ? "PASS" : "FAIL");
+  } else {
+    printf("Single checksum: missing status=%d FAIL\r\n", benchmark_status);
+  }
+#endif
   opcode_report(benchmark_cycles);
 #endif /* MRBC_ENABLE_MEMORY_VALIDATION */
 }

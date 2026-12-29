@@ -639,21 +639,6 @@ button {
 }
 
 @media (max-width: 780px) {
-    body {
-        overflow: auto;
-    }
-
-    .application {
-        min-width: 0;
-        min-height: 100vh;
-        height: auto;
-    }
-
-    .main-area {
-        grid-template-columns: 150px minmax(0, 1fr);
-        min-height: 700px;
-    }
-
     .opcode-layout {
         grid-template-columns: 1fr;
         height: auto;
@@ -1093,3 +1078,94 @@ button {
         grid-template-columns: 1fr;
     }
 }
+
+/* Local evidence and native experiment extensions. */
+.application { min-width: 0; }
+.modulebar { overflow-x: auto; }
+.module-tab { flex-shrink: 0; }
+.workspace, .workspace-content, .main-area { min-width: 0; }
+.workspace-content { overflow: auto; }
+.session-panel { grid-template-rows: 25px auto minmax(0, 1fr) 32px; }
+.explorer-controls { display: grid; gap: 4px; padding: 6px; border-bottom: 1px solid var(--line); }
+.explorer-controls input, .explorer-controls select { min-width: 0; width: 100%; }
+.main-area.explorer-collapsed { grid-template-columns: minmax(0,1fr); }
+.explorer-collapsed .session-panel { display: none; }
+.studio-panel { min-width: 0; border: 1px solid var(--line); margin: 0 0 8px; padding: 6px; background: var(--panel); }
+.studio-panel .section-title { margin: -6px -6px 6px; padding: 6px; background: var(--panel-dark); }
+.studio-panel .studio-panel { margin-top: 8px; }
+.studio-table-scroll { overflow: auto; max-height: 48vh; }
+.studio-table { width: 100%; }
+.studio-table th { position: sticky; top: 0; background: var(--panel-dark); z-index: 1; text-align: left; }
+.studio-table th, .studio-table td { vertical-align: top; padding: 4px 6px; overflow-wrap: anywhere; }
+.studio-table .numeric { text-align: right; white-space: nowrap; }
+.studio-table tbody tr:nth-child(even) { background: #e7e7e7; }
+.studio-table td:first-child .studio-button { text-align: left; }
+.studio-form { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.studio-button, .studio-export { margin: 2px; padding: 3px 6px; background: var(--toolbar); border: 1px solid var(--line); }
+.studio-button:hover, .studio-button[aria-pressed="true"] { background: var(--selected); border-color: var(--selected-border); }
+.studio-export { display: inline-block; color: var(--text); }
+.studio-search { margin-bottom: 5px; }
+.metric-detail { margin-top: 5px; }
+.studio-task-layout { display: grid; grid-template-columns: minmax(150px,23%) 5px minmax(0,1fr); }
+.studio-task-layout > section:first-child button { display: block; width: calc(100% - 4px); text-align: left; }
+.studio-dialog { padding: 12px; max-width: min(650px, 92vw); background: var(--panel); color: var(--text); border: 1px solid var(--line); }
+.studio-dialog::backdrop { background: #0004; }
+.studio-menu { position: absolute; top: 57px; z-index: 10; background: var(--panel); border: 1px solid var(--line); padding: 3px; }
+.studio-menu button { display: block; text-align: left; width: 100%; min-height: 23px; }
+.studio-menu button:focus-visible, .studio-menu button:hover { background: var(--selected); }
+:focus-visible { outline: 2px solid var(--selected-border); outline-offset: -1px; }
+.disconnected { color: var(--muted); }
+.disconnected .state-indicator { background: var(--line); border-color: var(--muted); }
+.job-log { max-height: 220px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+#job-status { color: #795016; }
+@media (max-width: 880px) {
+    .main-area { grid-template-columns: minmax(135px,20%) minmax(0,1fr); }
+    .workspace-info { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+.aggregate-bar { display: grid; grid-template-columns: minmax(110px, 20%) minmax(60px, 1fr) minmax(120px, 23%); gap: 6px; align-items: center; padding: 2px; }
+.aggregate-bar progress { width: 100%; height: 9px; accent-color: var(--selected-border); }
+
+.studio-panel .section-title { text-transform: uppercase; letter-spacing: .02em; font-size: 10px; }
+.studio-table.metric-table { min-width: 745px; table-layout: auto; }
+.metric-table th, .metric-table td { overflow-wrap: normal; }
+.metric-table .numeric { min-width: 5em; }
+.opcode-search .studio-button { white-space: nowrap; }
+
+.studio-form [hidden] { display: none; }
+.studio-task-layout { grid-template-columns: minmax(145px,26%) 5px minmax(0,1fr); }
+.studio-task-layout > section { min-width: 0; overflow: auto; }
+.studio-task-layout select, .studio-task-layout input { max-width: 100%; }
+.studio-task-layout .studio-button { overflow-wrap: anywhere; white-space: normal; }
+
+@media (max-width: 780px) {
+    .studio-task-layout { grid-template-columns: minmax(105px,28%) 5px minmax(0,1fr); }
+    .opcode-layout { grid-template-columns: minmax(0,1fr); }
+    .opcode-layout > .pane-splitter.horizontal { display: none; }
+    .statusbar > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .toolbar button { flex-shrink: 0; }
+    .aggregate-bar { grid-template-columns: minmax(75px, 1fr) minmax(35px, 1fr) auto; }
+}
+
+.task-metric-table { table-layout: auto; }
+.task-metric-table th, .task-metric-table td { overflow-wrap: normal; }
+.task-metric-table button { overflow-wrap: normal; width: auto; }
+
+/* Keep technical headings and numbers intact within a scrollable pane. */
+.studio-table td:first-child { width: auto; }
+.studio-table.properties td:first-child { width: 24%; min-width: 8em; }
+.studio-table th, .studio-table td { overflow-wrap: normal; word-break: normal; }
+.studio-table th { min-width: 6ch; white-space: nowrap; }
+.studio-table td { max-width: 45ch; overflow-wrap: break-word; }
+.studio-table.properties td:last-child { max-width: none; overflow-wrap: anywhere; }
+.studio-table .report-limits { margin: 0; padding-left: 1.4em; }
+.report-limits li + li { margin-top: 4px; }
+:focus-visible { outline: 2px solid #356aa1; outline-offset: -2px; }
+.full-id { font: 12px monospace; text-align: left; }
+.full-id summary { cursor: pointer; white-space: nowrap; }
+.full-id code { display: block; max-width: 32ch; overflow-wrap: anywhere; user-select: all; }
+#data-origin { max-width: 42vw; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.task-layout > .analysis-panel:first-child { grid-template-rows: 27px auto minmax(0, 1fr); }
+.task-layout .studio-form { align-content: start; padding: 4px; }
+.task-layout .studio-form > * { min-width: 0; max-width: 100%; }
+.report-preview summary { cursor: pointer; padding: 4px; border-top: 1px solid #ccc; }
+.explorer-page { display: contents; }

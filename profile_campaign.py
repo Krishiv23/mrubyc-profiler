@@ -2,6 +2,7 @@
 from collections import Counter
 from pathlib import Path
 import json
+import re
 
 import profile_analysis as stats
 import profile_eligibility as gate
@@ -12,6 +13,7 @@ from profile_pipeline import ex, fp, require
 
 # Each row is an ABBA block. Reuse a build across blocks, never an observation.
 BLOCKS = {
+    "environment": ("application", "sensor-fresh", "sensor-ring"),
     "application": ("application", "fresh-64", "reuse-64"),
     "scaling": ("scaling", "fresh-32", "fresh-128"),
     "pressure": ("application", "fresh-64", "retain-64"),
@@ -22,14 +24,27 @@ ID = "mixed"
 
 
 def plan(name):
-    require(name in BLOCKS or name=="suite", "choose suite, repeat, scaling, application or pressure")
+    configured = re.fullmatch(r"repeat-(32|64|128)-(1|2|4|8)-(ab|ba|abba)", name)
+    if configured:
+        size, pairs, order = configured.groups()
+        pairs = int(pairs)
+        require(order != "abba" or pairs % 2 == 0, "ABBA needs an even pair count")
+        label = "fresh-" + size
+        sequence = order.upper() * (pairs // (len(order) // 2))
+        steps = [dict(block="repeat", intent="repeat", pair=i//2+1,
+                      arm=ex.ARMS["AB".index(role)], condition=label)
+                 for i, role in enumerate(sequence)]
+        return dict(schema="mrubyc-profiler/campaign/1", name=name, steps=steps,
+                    conditions={label: work.definition(int(size), "fresh")}, order=order.upper())
+    require(name in BLOCKS or name=="suite", "choose suite, repeat, scaling, application, pressure or environment")
     steps, conditions = [], {}
     for block in SUITE if name=="suite" else [name]:
         intent, left, right = BLOCKS[block]
         for i,role in enumerate("ABBA"):
             label = left if role=="A" else right
-            strategy,n = label.split("-")
-            conditions[label] = work.definition(int(n),strategy)
+            strategy, variant = label.split("-")
+            conditions[label] = (work.environment.definition(variant) if block == "environment"
+                                 else work.definition(int(variant), strategy))
             steps.append(dict(block=block,intent=intent,pair=i//2+1,arm=ex.ARMS["AB".index(role)],
                               condition=label))
     return dict(schema="mrubyc-profiler/campaign/1",name=name,steps=steps,conditions=conditions)
@@ -41,10 +56,13 @@ def manifest(store,design,label):
     ref = ex.binding("native",source)
     require(fp.identity(ref["benchmark"])==fp.identity(design["conditions"][label]),
             "unexpected benchmark build")
-    return dict(schema=ex.VERSION,id=ID,origin="native",purpose="Mixed v1 "+label,
-                hypothesis="All repeated five-task outputs match the declared integer oracle",
+    environmental = design["name"] == "environment"
+    return dict(schema=ex.VERSION,id=ID,origin="native",
+                purpose=("Environmental monitoring " if environmental else "Mixed v1 ")+label,
+                hypothesis=("All stages match the sensor, moving-average, alarm and telemetry oracle"
+                            if environmental else "All repeated five-task outputs match the declared integer oracle"),
                 workload=work.workload(ref),baseline=ref,candidate=ref,
-                runs=count//2, order="ABBA" if count==4 else "AB",
+                runs=count//2, order=design.get("order", "ABBA" if count==4 else "AB"),
                 reproduce=f'python3 -B profile_pipeline.py NEW_ROOT {design["name"]} bench-prepare')
 
 
@@ -92,7 +110,7 @@ def startup(root,name):
     return design,states
 
 
-def launches(root,design,states):
+def launches(root,design,states,*,reconcile=False):
     """Check cross-store launch order without inventing new attempt dispositions."""
     cursor = 0
     seen, history = set(), []
@@ -113,6 +131,24 @@ def launches(root,design,states):
         history.append(dict(record,index=j,terminal=t["status"]))
         if t["status"]=="successful":
             cursor += 1
+    if reconcile and cursor < len(design["steps"]):
+        label = design["steps"][cursor]["condition"]
+        state = states[label]
+        # The parent campaign lock is held. An active journal start without
+        # an order record can only precede execute; require absence of issue.
+        if state["phase"] == "active" and all(
+            len(s["attempts"]) == counts[k] + int(k == label) for k, s in states.items()
+        ):
+            t = state["attempts"][-1]
+            location = ex.local(t["capture"])
+            require(location == root/label/"ledger"/t["session"] and t["method"] == "native-exec"
+                    and t["session"] not in seen
+                    and not any((location / f).exists() for f in
+                                ("issued", "application.raw", "attempt.raw", "receipt.json", "failure.json")),
+                    "unassociated start has unexpected evidence")
+            pipe.put(root/"order"/f"{len(history):04}.json",
+                     dict(slot=cursor,condition=label,prior=t["prior"],session=t["session"]))
+            return launches(root,design,states)
     require(all(counts[k]==len(s["attempts"]) for k,s in states.items()),
             "unassociated start, retain store and inspect before any further execution")
     return history,cursor
@@ -126,12 +162,14 @@ def progress(design,history,cursor):
                 launches=history)
 
 
-def run(path,name):
+def run(path,name,*,stop=None):
     root = safe_root(path)
     with pipe.locked(root):
         design,states = startup(root,name)
         history,cursor = launches(root,design,states)
         while cursor<len(design["steps"]):
+            if stop is not None and stop():
+                return dict(progress(design,history,cursor), stopped=True)
             label = design["steps"][cursor]["condition"]
             store = root/label
             state = states[label]
@@ -235,7 +273,7 @@ def review_packet(design,summary,results):
                   heads={k:v["head"] for k,v in results.items()},pairs={})
     for block in dict.fromkeys(s["block"] for s in design["steps"]):
         positions = block_positions(design,summary["launches"],results,block)
-        for i in (0,2):
+        for i in range(0,len(positions),2):
             pair = sorted(positions[i:i+2], key=lambda p:ex.ARMS.index(p[0]["arm"]))
             intent = pair[0][0]["intent"]
             if intent=="repeat" or any(j is None for _,_,_,j in pair):
@@ -276,7 +314,7 @@ def block_compare(positions,reviews):
     """Gate original attempts before projecting their outer ABBA roles into S3.4."""
     intent = positions[0][0]["intent"]
     pairs,roles,slots,denied = [],[],[],[]
-    for i in (0,2):
+    for i in range(0,len(positions),2):
         left,right = sorted(positions[i:i+2],key=lambda p:ex.ARMS.index(p[0]["arm"]))
         step,a,_,x = left
         _,b,_,y = right

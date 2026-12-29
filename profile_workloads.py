@@ -6,6 +6,7 @@ import subprocess
 import tempfile
 
 import firmware_provenance as fp
+import profile_environment as environment
 from firmware_provenance import require
 from profile_capture import WORK
 
@@ -104,6 +105,7 @@ def registry():
                                         scope="source-derived, no original numeric result channel"),
                             resources=dict(pool_bytes=30720, shared_tasks=5), limitations=limits))
     entries.append(mixed_definition())
+    entries.append(environment.registry(GROUPS))
     validate_registry(entries)
     return dict(schema="mrubyc-profiler/benchmarks/1", workloads=entries,
                 task_order=list(WORK), firmware_root="firmware", runtime="mruby/c 4.0.0",
@@ -163,6 +165,8 @@ def definition(items, strategy):
 
 
 def sources(spec):
+    if spec.get("schema") == environment.SCHEMA:
+        return environment.sources(spec)
     require(fp.identity(definition(spec["items"], spec["strategy"])) == fp.identity(spec),
             "benchmark definition drift")
     result = {}
@@ -211,7 +215,8 @@ def generate(folder, spec):
             with (folder/(sym+".rb")).open("xb") as f:
                 f.write(text)
             if tool.get("source") == "bundled":
-                payload = (MIXED/"bytecode"/(approved[sym]["c_sha256"]+".c")).read_bytes()
+                source_root = environment.ROOT if spec.get("schema") == environment.SCHEMA else MIXED
+                payload = (source_root/"bytecode"/(approved[sym]["c_sha256"]+".c")).read_bytes()
                 require(fp.digest(payload)==approved[sym]["c_sha256"], "bundled bytecode mismatch")
                 with (folder/(sym+".c")).open("xb") as f:
                     f.write(payload)
@@ -228,6 +233,11 @@ def generate(folder, spec):
 
 def pins(spec):
     from profile_experiment import read
+    if spec.get("schema") == environment.SCHEMA:
+        path = environment.ROOT/"inputs.json"
+        require(fp.sha(path) == "fe9a383532793efa94fdd0bd3b50880a889abd5f2a54e95644f8fc4dbe94802d",
+                "environment/1 registry drift")
+        return read(path)[spec["strategy"]]
     path = MIXED/"inputs.json"
     require(fp.sha(path)=="958aa4cc5728afc5d812b892dbb063b89c694f997d3f082ee54663100fd97a72",
             "mixed/1 registry drift")
@@ -319,17 +329,20 @@ def binding(folder, source, side):
     require(read(folder/"compile.json")==compile_command(folder, recipe, side["tag"]),
             "benchmark invocation drift")
     spec = recipe["benchmark"]
-    plan = host_plan(folder,side,"mixed-v1","0"*32+"007fB")
+    case_study = spec.get("schema") == environment.SCHEMA
+    family = "environment-v1" if case_study else "mixed-v1"
+    plan = host_plan(folder,side,family,"0"*32+"007fB")
     plan.pop("session")
     plan["build"].update(inputs=fp.identity([recipe["firmware"],recipe["generation"]]),
                          tools=fp.identity([recipe["compiler"],recipe["mrbc"]["sha256"]]),
-                         scenario=fp.identity(["mixed-v1",spec["items"],list(WORK)]))
-    return dict(source=source,expected=plan,execution="mixed-v1",benchmark=spec,
+                         scenario=fp.identity([family,spec["items"],list(WORK)]))
+    return dict(source=source,expected=plan,execution=family,benchmark=spec,
                 recipe=side["tag"],load=None,mrbc=recipe["mrbc"]["sha256"])
 
 
 def workload(ref):
     """Strategy changes code. Only item count is an input parameter."""
     spec = ref["benchmark"]
-    return dict(name="mixed-"+spec["strategy"], parameters=dict(items=spec["items"]),
+    family = "environment" if spec.get("schema") == environment.SCHEMA else "mixed"
+    return dict(name=family+"-"+spec["strategy"], parameters=dict(items=spec["items"]),
                 sha256=ref["expected"]["build"]["workload"])

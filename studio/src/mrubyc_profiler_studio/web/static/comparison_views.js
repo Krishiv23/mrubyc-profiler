@@ -9,7 +9,7 @@ function comparisonSessionLabel(session) {
     return `${name} · Report ${session.report_index ?? "?"} · ${String(session.session_id).slice(0, 8)}`;
 }
 
-function comparisonSelect(label, selectedId) {
+function comparisonSelect(sessions, label, selectedId) {
     const wrapper = element("label", "comparison-selector");
     wrapper.appendChild(element("span", "", label));
 
@@ -128,13 +128,20 @@ function comparisonEntityTables(title, entities, fields) {
 }
 
 function renderComparisonView() {
+    const choices = studioImports.flatMap(item => item.occurrences || []);
+    return renderUartComparison([...sessions, ...choices]);
+}
+
+function renderUartComparison(sessions) {
+    const selected = studioSelection?.kind === "uart" ?
+        `uart-${studioSelection.id}-${studioSelection.reportIndex}` : selectedSessionId;
     workspace.replaceChildren();
     workspaceTitle.textContent = "Benchmark Comparison";
     workspaceInfo.textContent = "Baseline / candidate analysis";
 
     const controls = element("section", "comparison-controls");
     controls.appendChild(
-        element("div", "comparison-controls-heading", "COMPARISON SESSIONS")
+        element("div", "comparison-controls-heading", "UART · Descriptive only. Complete imports and historical records. Timing unassured. Change = 100 × (candidate − baseline) / baseline, rounded to 2 decimals. Zero baseline gives no percentage.")
     );
 
     if (sessions.length < 2) {
@@ -167,15 +174,21 @@ function renderComparisonView() {
 
     const selectorRow = element("div", "comparison-selector-row");
 
-    const baseline = comparisonSelect(
+    const baseline = comparisonSelect(sessions,
         "BASELINE",
-        sessions.find(s => s.session_id === selectedSessionId)?.session_id
+        sessions.find(s => s.session_id === selected)?.session_id
             || sessions[0].session_id
     );
 
-    const candidate = comparisonSelect(
+    // Prefer another file over a repeated occurrence in the same log.
+    const selectedFile = baseline.select.value.split("-")[1];
+    const candidate = comparisonSelect(sessions,
         "CANDIDATE",
         sessions.find(
+            s => !baseline.select.value.startsWith("uart-")
+                ? s.session_id !== baseline.select.value
+                : !s.session_id.startsWith("uart-" + selectedFile + "-")
+        )?.session_id || sessions.find(
             s => s.session_id !== baseline.select.value
         )?.session_id
     );
@@ -224,6 +237,9 @@ function renderComparisonView() {
     const output = element("div", "comparison-output");
     workspace.appendChild(output);
 
+    for (const select of [baseline.select, candidate.select]) {
+        select.onchange = () => output.replaceChildren();
+    }
     run.addEventListener("click", async () => {
         if (!baseline.select.value ||
             !candidate.select.value ||
@@ -238,6 +254,7 @@ function renderComparisonView() {
             return;
         }
 
+        baseline.select.disabled = candidate.select.disabled = true;
         run.disabled = true;
         run.textContent = "Comparing...";
 
@@ -287,6 +304,7 @@ function renderComparisonView() {
 
             statusMessage.textContent = "Comparison failed";
         } finally {
+            baseline.select.disabled = candidate.select.disabled = false;
             run.disabled = false;
             run.textContent = "Compare sessions";
         }

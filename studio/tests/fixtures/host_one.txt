@@ -1,0 +1,106 @@
+
+========== TASK PERFORMANCE REPORT ==========
+Registered tasks: 1
+
+--- WRAPPER DIAGNOSTICS ---
+Wrapper entries:       1
+Successful matches:    1
+Unmatched calls:       0
+Last VM argument:      0x0
+Registered TCB:        0x0
+Registered VM:         0x0
+
+TASK 0: arithmetic
+----------------------------------------------
+EXECUTION STATISTICS
+Dispatches:          1
+Total VM cycles:     0
+Average cycles:      0
+Minimum cycles:      0
+Maximum cycles:      0
+Tracked VM share:    N/A
+Benchmark share:     N/A
+
+EXECUTION OUTCOMES
+Normal VM stops:     1
+Unhandled exceptions:0
+Ready/preemption returns: 0
+Voluntary yield calls:     0
+Time-slice expirations:    0
+Scheduler preemption requests: 0
+External terminations:    0
+
+BLOCKING / LIFECYCLE
+Sleep waits:         0
+Mutex waits:         0
+Join waits:          0
+Unknown waits:       0
+Suspensions:         0
+Other state returns: 0
+
+========== SYSTEM TASK SUMMARY ==========
+Registered tasks:       1
+Total dispatches:       1
+Task owner changes:     0
+Total task VM cycles:   0
+Whole benchmark cycles: 0
+Non-task residual:      0
+=========================================
+
+--- MEMORY PROFILE ---
+Total memory : 30720 -> 30720 bytes
+Used memory  : 5724 -> 5688 bytes
+Free memory  : 24324 -> 24360 bytes
+Used delta   : -36 bytes
+Free delta   : 36 bytes
+Used/Free block transitions: 14 -> 16
+
+--- ALLOCATION EVENT PROFILE ---
+Successful allocations: 0
+Free operations:        1
+Reallocation calls:     0
+Allocation failures:    0
+Successful request bytes: 0
+Live usable bytes:      5544 -> 5512
+Peak live usable bytes: 5544
+Accounting errors:     0
+Live accounting check: PASS
+Block-walk usable:     5544 -> 5512 bytes
+---------------------------------
+
+========== MRUBY/C PROFILER ==========
+System clock:        84000000 Hz
+Total cycles:        0
+Execution time:      0 us
+Total opcode fetches: 55007
+
+---------- OPCODE DISTRIBUTION ----------
+OP_NOP         | 0x00 | 5000 | 9.08%
+OP_MOVE        | 0x01 | 20001 | 36.36%
+OP_LOADI_0     | 0x06 | 2 | 0.00%
+OP_LOADI16     | 0x0E | 5001 | 9.09%
+OP_JMP         | 0x26 | 5000 | 9.08%
+OP_JMPNOT      | 0x28 | 5001 | 9.09%
+OP_RETNIL      | 0x40 | 1 | 0.00%
+OP_ADD         | 0x45 | 5000 | 9.08%
+OP_ADDILV      | 0x49 | 5000 | 9.08%
+OP_LT          | 0x4E | 5001 | 9.09%
+
+---------- OPCODE CYCLE COST ----------
+Measurement: dispatch + handler execution
+OPCODE         | EXECUTIONS | TOTAL CYCLES |   AVG CYCLES | CYCLE SHARE
+OP_NOP         |     5000 | 0 | 0.00 | 0.00%
+OP_MOVE        |    20001 | 0 | 0.00 | 0.00%
+OP_LOADI_0     |        2 | 0 | 0.00 | 0.00%
+OP_LOADI16     |     5001 | 0 | 0.00 | 0.00%
+OP_JMP         |     5000 | 0 | 0.00 | 0.00%
+OP_JMPNOT      |     5001 | 0 | 0.00 | 0.00%
+OP_RETNIL      |        1 | 0 | 0.00 | 0.00%
+OP_ADD         |     5000 | 0 | 0.00 | 0.00%
+OP_ADDILV      |     5000 | 0 | 0.00 | 0.00%
+OP_LT          |     5001 | 0 | 0.00 | 0.00%
+---------------------------------------
+Total measured opcode cycles: 0
+Total opcode cycle samples: 55007
+Average measured opcode cycles: 0.00
+========================================

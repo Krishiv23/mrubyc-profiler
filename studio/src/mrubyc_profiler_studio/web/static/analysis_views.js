@@ -8,6 +8,8 @@
  */
 
 let activeTaskIndex = null;
+let legacyTaskSearch = "";
+let legacyTaskOrder = "cycles";
 
 
 /* ---------------------------------------------------------
@@ -23,7 +25,7 @@ function d3Value(value) {
 function d3Percent(value) {
     return value === null || value === undefined
         ? "—"
-        : `${Number(value).toFixed(2)}%`;
+        : `${value}%`;
 }
 
 function d3Pair(before, after, suffix = "") {
@@ -134,7 +136,7 @@ function d3Sum(tasks, getter) {
     }
 
     return formatNumber(
-        values.reduce((sum, value) => sum + Number(value), 0)
+        values.reduce((sum, value) => sum + BigInt(value), 0n).toString()
     );
 }
 
@@ -163,53 +165,75 @@ function renderTasksView(session) {
         return;
     }
 
-    const selectedTask =
-        tasks.find(task => task.index === activeTaskIndex) ||
-        [...tasks].sort(
-            (a, b) =>
-                (b.execution?.total_vm_cycles ?? -1) -
-                (a.execution?.total_vm_cycles ?? -1)
-        )[0];
-
-    activeTaskIndex = selectedTask.index;
-
     const layout = element("div", "analysis-layout task-layout");
-
     const left = d3Panel("TASK EXECUTION PROFILE");
     const tableWrapper = element("div", "analysis-table-wrapper");
-
-    const sortedTasks = [...tasks].sort(
-        (a, b) =>
-            (b.execution?.total_vm_cycles ?? -1) -
-            (a.execution?.total_vm_cycles ?? -1)
-    );
-
-    const taskRows = sortedTasks.map(task => [
-        `${task.index}: ${task.name}`,
-        d3Value(task.execution?.dispatches),
-        d3Value(task.execution?.total_vm_cycles),
-        d3Value(task.execution?.average_cycles),
+    const picker = element("div", "studio-form");
+    const search = element("input", "legacy-task-query");
+    search.type = "search";
+    search.placeholder = "Find a task";
+    search.setAttribute("aria-label", "Search legacy tasks");
+    search.value = legacyTaskSearch;
+    search.oninput = () => {
+        const caret = search.selectionStart;
+        legacyTaskSearch = search.value;
+        renderActiveView();
+        const next = workspace.querySelector(".legacy-task-query");
+        next.focus();
+        if (caret !== null && next.setSelectionRange) next.setSelectionRange(caret,caret);
+    };
+    const order = element("select");
+    order.setAttribute("aria-label", "Sort legacy tasks");
+    for (const [value,label] of [["cycles","VM cycles descending"],["calls","Dispatches descending"],
+        ["name","Task name"],["index","Task index"]]) order.add(new Option(label,value));
+    order.value = legacyTaskOrder;
+    order.onchange = () => {
+        legacyTaskOrder = order.value;
+        renderActiveView();
+        workspace.querySelector('[aria-label="Sort legacy tasks"]').focus();
+    };
+    picker.append(search,order);
+    left.append(picker,tableWrapper);
+    const ranked = tasks.filter(task =>
+        `${task.index} ${task.name}`.toLowerCase().includes(legacyTaskSearch.toLowerCase()));
+    ranked.sort((a,b) => {
+        if (legacyTaskOrder === "index") return a.index-b.index;
+        if (legacyTaskOrder === "name") return a.name.localeCompare(b.name);
+        const field = legacyTaskOrder === "calls" ? "dispatches" : "total_vm_cycles";
+        const first = a.execution?.[field], second = b.execution?.[field];
+        if (first == null || second == null) return Number(first == null)-Number(second == null);
+        return BigInt(first) === BigInt(second) ? a.index-b.index : BigInt(second) > BigInt(first) ? 1 : -1;
+    });
+    const selectedTask = ranked.find(task => task.index === activeTaskIndex) || ranked[0];
+    if (!selectedTask) {
+        layout.append(left);
+        workspace.append(layout);
+        tableWrapper.append(element("p","empty-message","No matching legacy tasks."),button("Clear filter", () => {legacyTaskSearch = ""; renderActiveView();}));
+        return;
+    }
+    const select = index => {
+        activeTaskIndex = index;
+        renderActiveView();
+        workspace.querySelector(".analysis-table-wrapper tr.selected")?.focus();
+    };
+    const taskRows = ranked.map(task => [
+        `${task.index}: ${task.name}`, d3Value(task.execution?.dispatches),
+        d3Value(task.execution?.total_vm_cycles), d3Value(task.execution?.average_cycles),
         d3Percent(task.execution?.execution_share_percent)
     ]);
-
-    const taskTable = d3DataTable(
-        ["TASK", "DISPATCHES", "VM CYCLES", "AVG CYCLES", "SHARE"],
-        taskRows,
-        {
-            rowClass: row => {
-                const index = Number(row[0].split(":")[0]);
-                return index === activeTaskIndex ? "selected" : "";
-            },
-            onRowClick: row => {
-                activeTaskIndex = Number(row[0].split(":")[0]);
-                renderTasksView(session);
-            }
-        }
-    );
-
-    tableWrapper.appendChild(taskTable);
-
-    left.appendChild(tableWrapper);
+    const taskTable = d3DataTable(["TASK", "DISPATCHES", "VM CYCLES", "AVG CYCLES", "SHARE"], taskRows,
+        {rowClass: row => Number(row[0].split(":")[0]) === selectedTask.index ? "selected" : "",
+         onRowClick: row => select(Number(row[0].split(":")[0]))});
+    [...taskTable.querySelectorAll("tbody tr")].forEach((row,i) => {
+        row.tabIndex = 0;
+        row.onkeydown = event => {
+            const offsets = {ArrowUp:-1,ArrowDown:1,Enter:0," ":0};
+            if (!(event.key in offsets)) return;
+            event.preventDefault();
+            select(ranked[Math.min(ranked.length-1,Math.max(0,i+offsets[event.key]))].index);
+        };
+    });
+    tableWrapper.append(taskTable);
 
     const selected = d3Panel("SELECTED TASK DETAILS");
     const detailBody = element("div", "analysis-detail-scroll");
@@ -225,6 +249,15 @@ function renderTasksView(session) {
     const execution = selectedTask.execution || {};
     const outcomes = selectedTask.outcomes || {};
     const lifecycle = selectedTask.lifecycle || {};
+    d3AddNote(detailBody, "Historical interrupt-inclusive VM timing. Capture clock assurance is unavailable.");
+    const validShares = !session.diagnostics?.errors?.length && tasks.every(task => {
+        const share = task.execution?.execution_share_percent;
+        return Number.isFinite(share) && share >= 0 && share <= 100;
+    });
+    if (validShares) {
+        aggregateBars(detailBody,[{label:"Reported VM share",value:execution.execution_share_percent,
+            denominator:100,unit:"%"}]);
+    }
 
     d3AppendKeyValueSection(detailBody, "EXECUTION STATISTICS", [
         ["Dispatches", d3Value(execution.dispatches)],
@@ -232,7 +265,8 @@ function renderTasksView(session) {
         ["Average cycles / dispatch", d3Value(execution.average_cycles)],
         ["Minimum dispatch cycles", d3Value(execution.minimum_cycles)],
         ["Maximum dispatch cycles", d3Value(execution.maximum_cycles)],
-        ["Execution share", d3Percent(execution.execution_share_percent)]
+        ["Tracked VM share", d3Percent(execution.execution_share_percent)],
+        ["Benchmark share", d3Percent(execution.benchmark_share_percent)]
     ]);
 
     d3AppendKeyValueSection(detailBody, "EXECUTION OUTCOMES", [
@@ -295,7 +329,7 @@ function renderMemoryView(session) {
             d3Pair(memory.free_bytes_before, memory.free_bytes_after, " bytes")],
         ["Used memory delta", d3Value(memory.used_delta_bytes) + " bytes"],
         ["Free memory delta", d3Value(memory.free_delta_bytes) + " bytes"],
-        ["Fragmentation metric",
+        ["Used/free block transitions",
             d3Pair(memory.fragmentation_before, memory.fragmentation_after)]
     ]);
 
@@ -304,7 +338,7 @@ function renderMemoryView(session) {
 
     const meterSection = element("section", "analysis-subsection");
     meterSection.appendChild(
-        element("h3", "section-title", "USED MEMORY RELATIVE TO TOTAL")
+        element("h3", "section-title", "USED MEMORY · DERIVED AS 100 × USED / TOTAL (ROUNDED TO 2 DECIMALS)")
     );
 
     function addMemoryMeter(label, used, total) {
@@ -319,10 +353,10 @@ function renderMemoryView(session) {
 
         const percentage =
             total > 0 && used !== null && used !== undefined
-                ? Math.max(0, Math.min(100, used / total * 100))
+                ? used / total * 100
                 : 0;
 
-        fill.style.width = `${percentage}%`;
+        fill.style.width = `${Math.max(0, Math.min(100, percentage))}%`;
         track.appendChild(fill);
 
         row.appendChild(track);
@@ -507,7 +541,7 @@ function renderSchedulerView(session) {
             }
 
             return formatNumber(
-                values.reduce((sum, value) => sum + Number(value), 0)
+                values.reduce((sum, value) => sum + BigInt(value), 0n).toString()
             );
         })
     ]);
@@ -547,7 +581,7 @@ function renderSchedulerView(session) {
             }
 
             return formatNumber(
-                values.reduce((sum, value) => sum + Number(value), 0)
+                values.reduce((sum, value) => sum + BigInt(value), 0n).toString()
             );
         })
     ]);

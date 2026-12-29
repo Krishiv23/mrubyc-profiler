@@ -67,6 +67,9 @@ def _number(
             warnings.append(f"{scope}: missing field '{label}'.")
         return None
 
+    if raw == "N/A":
+        warnings.append(f"{scope}: unavailable field '{label}'.")
+        return None
     raw = raw.replace(",", "").strip()
 
     match = re.fullmatch(
@@ -81,6 +84,8 @@ def _number(
         return None
 
     try:
+        if not floating and "." not in match[1]:
+            return int(match[1])
         value = float(match.group(1))
 
         if floating:
@@ -189,6 +194,7 @@ def _parse_task(
         maximum_cycles=_integer(
             text, "Maximum cycles", warnings, scope
         ),
+        benchmark_share_percent=_floating(text, "Benchmark share", warnings, scope, optional=True),
         execution_share_percent=_floating(
             text, "Execution share", warnings, scope
         ),
@@ -247,6 +253,16 @@ def parse_report(
 
     warnings: list[str] = []
     text = report.raw_text
+    # Only the sampled legacy format defines this set of labels. An isolated
+    # label change in an old capture must stay unrecognized in the bridge.
+    if _field(text, "Total opcode cycle samples") is not None:
+        for current, historical in (
+            ("Tracked VM share", "Execution share"),
+            ("Voluntary yield calls", "Voluntary yields"),
+            ("Scheduler preemption requests", "Scheduler preemptions"),
+            ("Used/Free block transitions", "Fragmentation"),
+        ):
+            text = re.sub(r"(?m)^" + re.escape(current) + ":", historical + ":", text)
 
     if not report.complete:
         raise ValueError(
@@ -399,6 +415,7 @@ def parse_report(
     )
 
     session.allocation = AllocationProfile(
+        accounting_errors=_integer(allocation_text, "Accounting errors", warnings, "Allocation", optional=True),
         successful_allocations=_integer(
             allocation_text, "Successful allocations",
             warnings, "Allocation"
@@ -440,7 +457,11 @@ def parse_report(
         warnings.append("Main profiler section is missing.")
         profiler_text = ""
 
+    samples = _integer(text, "Total opcode cycle samples", warnings, "Profiler", optional=True)
     session.execution = ExecutionProfile(
+        opcode_samples=samples,
+        average_measured_cycles=_floating(text, "Average measured opcode cycles", warnings,
+                                          "Profiler", optional=samples is None),
         system_clock_hz=_integer(
             profiler_text, "System clock", warnings, "Profiler"
         ),
@@ -456,7 +477,7 @@ def parse_report(
         ),
         average_cycles_per_fetch=_floating(
             profiler_text, "Average cycles/fetch",
-            warnings, "Profiler"
+            warnings, "Profiler", optional=samples is not None
         ),
     )
 

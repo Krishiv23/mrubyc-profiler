@@ -1,0 +1,238 @@
+
+========== TASK PERFORMANCE REPORT ==========
+Registered tasks: 5
+
+--- WRAPPER DIAGNOSTICS ---
+Wrapper entries:       20
+Successful matches:    20
+Unmatched calls:       0
+Last VM argument:      0x0
+Registered TCB:        0x0
+Registered VM:         0x0
+
+TASK 0: arithmetic
+----------------------------------------------
+EXECUTION STATISTICS
+Dispatches:          1
+Total VM cycles:     0
+Average cycles:      0
+Minimum cycles:      0
+Maximum cycles:      0
+Tracked VM share:    N/A
+Benchmark share:     N/A
+
+EXECUTION OUTCOMES
+Normal VM stops:     1
+Unhandled exceptions:0
+Ready/preemption returns: 0
+Voluntary yield calls:     0
+Time-slice expirations:    0
+Scheduler preemption requests: 0
+External terminations:    0
+
+BLOCKING / LIFECYCLE
+Sleep waits:         0
+Mutex waits:         0
+Join waits:          0
+Unknown waits:       0
+Suspensions:         0
+Other state returns: 0
+
+TASK 1: control
+----------------------------------------------
+EXECUTION STATISTICS
+Dispatches:          1
+Total VM cycles:     0
+Average cycles:      0
+Minimum cycles:      0
+Maximum cycles:      0
+Tracked VM share:    N/A
+Benchmark share:     N/A
+
+EXECUTION OUTCOMES
+Normal VM stops:     1
+Unhandled exceptions:0
+Ready/preemption returns: 0
+Voluntary yield calls:     0
+Time-slice expirations:    0
+Scheduler preemption requests: 0
+External terminations:    0
+
+BLOCKING / LIFECYCLE
+Sleep waits:         0
+Mutex waits:         0
+Join waits:          0
+Unknown waits:       0
+Suspensions:         0
+Other state returns: 0
+
+TASK 2: method
+----------------------------------------------
+EXECUTION STATISTICS
+Dispatches:          1
+Total VM cycles:     0
+Average cycles:      0
+Minimum cycles:      0
+Maximum cycles:      0
+Tracked VM share:    N/A
+Benchmark share:     N/A
+
+EXECUTION OUTCOMES
+Normal VM stops:     1
+Unhandled exceptions:0
+Ready/preemption returns: 0
+Voluntary yield calls:     0
+Time-slice expirations:    0
+Scheduler preemption requests: 0
+External terminations:    0
+
+BLOCKING / LIFECYCLE
+Sleep waits:         0
+Mutex waits:         0
+Join waits:          0
+Unknown waits:       0
+Suspensions:         0
+Other state returns: 0
+
+TASK 3: preempt
+----------------------------------------------
+EXECUTION STATISTICS
+Dispatches:          6
+Total VM cycles:     0
+Average cycles:      0
+Minimum cycles:      0
+Maximum cycles:      0
+Tracked VM share:    N/A
+Benchmark share:     N/A
+
+EXECUTION OUTCOMES
+Normal VM stops:     1
+Unhandled exceptions:0
+Ready/preemption returns: 5
+Voluntary yield calls:     0
+Time-slice expirations:    0
+Scheduler preemption requests: 5
+External terminations:    0
+
+BLOCKING / LIFECYCLE
+Sleep waits:         0
+Mutex waits:         0
+Join waits:          0
+Unknown waits:       0
+Suspensions:         0
+Other state returns: 0
+
+TASK 4: yield
+----------------------------------------------
+EXECUTION STATISTICS
+Dispatches:          11
+Total VM cycles:     0
+Average cycles:      0
+Minimum cycles:      0
+Maximum cycles:      0
+Tracked VM share:    N/A
+Benchmark share:     N/A
+
+EXECUTION OUTCOMES
+Normal VM stops:     1
+Unhandled exceptions:0
+Ready/preemption returns: 10
+Voluntary yield calls:     10
+Time-slice expirations:    0
+Scheduler preemption requests: 0
+External terminations:    0
+
+BLOCKING / LIFECYCLE
+Sleep waits:         0
+Mutex waits:         0
+Join waits:          0
+Unknown waits:       0
+Suspensions:         0
+Other state returns: 0
+
+========== SYSTEM TASK SUMMARY ==========
+Registered tasks:       5
+Total dispatches:       20
+Task owner changes:     14
+Total task VM cycles:   0
+Whole benchmark cycles: 0
+Non-task residual:      0
+=========================================
+
+--- MEMORY PROFILE ---
+Total memory : 30720 -> 30720 bytes
+Used memory  : 13824 -> 13632 bytes
+Free memory  : 16224 -> 16416 bytes
+Used delta   : -192 bytes
+Free delta   : 192 bytes
+Used/Free block transitions: 6 -> 12
+
+--- ALLOCATION EVENT PROFILE ---
+Successful allocations: 3001
+Free operations:        3005
+Reallocation calls:     0
+Allocation failures:    0
+Successful request bytes: 216024
+Live usable bytes:      13592 -> 13416
+Peak live usable bytes: 13608
+Accounting errors:     0
+Live accounting check: PASS
+Block-walk usable:     13592 -> 13416 bytes
+---------------------------------
+
+========== MRUBY/C PROFILER ==========
+System clock:        84000000 Hz
+Total cycles:        0
+Execution time:      0 us
+Total opcode fetches: 140679
+
+---------- OPCODE DISTRIBUTION ----------
+OP_NOP         | 0x00 | 11015 | 7.82%
+OP_MOVE        | 0x01 | 41020 | 29.15%
+OP_LOADI8      | 0x03 | 11 | 0.00%
+OP_LOADI_0     | 0x06 | 8 | 0.00%
+OP_LOADI_5     | 0x0B | 6 | 0.00%
+OP_LOADI16     | 0x0E | 14003 | 9.95%
+OP_GETCONST    | 0x1D | 20 | 0.01%
+OP_JMP         | 0x26 | 12515 | 8.89%
+OP_JMPNOT      | 0x28 | 14020 | 9.96%
+OP_SSEND       | 0x2F | 3000 | 2.13%
+OP_SEND        | 0x32 | 5 | 0.00%
+OP_SEND0       | 0x33 | 15 | 0.01%
+OP_ENTER       | 0x39 | 3000 | 2.13%
+OP_RETURN      | 0x3D | 3000 | 2.13%
+OP_RETNIL      | 0x40 | 5 | 0.00%
+OP_ADD         | 0x45 | 8000 | 5.68%
+OP_ADDI        | 0x46 | 3000 | 2.13%
+OP_ADDILV      | 0x49 | 14015 | 9.96%
+OP_LT          | 0x4E | 14020 | 9.96%
+OP_TDEF        | 0x6B | 1 | 0.00%
+
+---------- OPCODE CYCLE COST ----------
+Measurement: dispatch + handler execution
+OPCODE         | EXECUTIONS | TOTAL CYCLES |   AVG CYCLES | CYCLE SHARE
+OP_NOP         |    11015 | 0 | 0.00 | 0.00%
+OP_MOVE        |    41020 | 0 | 0.00 | 0.00%
+OP_LOADI8      |       11 | 0 | 0.00 | 0.00%
+OP_LOADI_0     |        8 | 0 | 0.00 | 0.00%
+OP_LOADI_5     |        6 | 0 | 0.00 | 0.00%
+OP_LOADI16     |    14003 | 0 | 0.00 | 0.00%
+OP_GETCONST    |       20 | 0 | 0.00 | 0.00%
+OP_JMP         |    12515 | 0 | 0.00 | 0.00%
+OP_JMPNOT      |    14020 | 0 | 0.00 | 0.00%
+OP_SSEND       |     3000 | 0 | 0.00 | 0.00%
+OP_SEND        |        5 | 0 | 0.00 | 0.00%
+OP_SEND0       |       15 | 0 | 0.00 | 0.00%
+OP_ENTER       |     3000 | 0 | 0.00 | 0.00%
+OP_RETURN      |     3000 | 0 | 0.00 | 0.00%
+OP_RETNIL      |        5 | 0 | 0.00 | 0.00%
+OP_ADD         |     8000 | 0 | 0.00 | 0.00%
+OP_ADDI        |     3000 | 0 | 0.00 | 0.00%
+OP_ADDILV      |    14015 | 0 | 0.00 | 0.00%
+OP_LT          |    14020 | 0 | 0.00 | 0.00%
+OP_TDEF        |        1 | 0 | 0.00 | 0.00%
+---------------------------------------
+Total measured opcode cycles: 0
+Total opcode cycle samples: 140679
+Average measured opcode cycles: 0.00
+========================================

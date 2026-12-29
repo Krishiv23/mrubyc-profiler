@@ -1,7 +1,9 @@
 """Offline experiment journal. No build, serial, programming or comparison operations."""
 import argparse
 import base64
-import fcntl
+import sys
+if sys.platform != "win32":
+    import fcntl
 import json
 import os
 from pathlib import Path
@@ -129,7 +131,7 @@ def validate(spec, verify_inputs=True):
         require(work["sha256"] == ref["expected"]["build"]["workload"], "workload mismatch")
 
     if spec["origin"] == "native" and "execution" in spec["baseline"]:
-        if spec["baseline"]["execution"] == "mixed-v1":
+        if spec["baseline"]["execution"] in ("mixed-v1", "environment-v1"):
             from profile_workloads import workload
             require(fp.identity(spec["baseline"]) == fp.identity(spec["candidate"]) and
                     fp.identity(work)==fp.identity(workload(spec["baseline"])),

@@ -57,6 +57,7 @@ class TaskExecution:
     minimum_cycles: int | None = None
     maximum_cycles: int | None = None
     execution_share_percent: float | None = None
+    benchmark_share_percent: float | None = None
 
 
 @dataclass
@@ -115,6 +116,7 @@ class MemoryProfile:
 
 @dataclass
 class AllocationProfile:
+    accounting_errors: int | None = None
     successful_allocations: int | None = None
     free_operations: int | None = None
     reallocation_calls: int | None = None
@@ -134,6 +136,8 @@ class ExecutionProfile:
     execution_time_us: int | None = None
     total_opcode_fetches: int | None = None
     average_cycles_per_fetch: float | None = None
+    opcode_samples: int | None = None
+    average_measured_cycles: float | None = None
 
 
 @dataclass

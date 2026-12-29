@@ -2,29 +2,117 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import sys
+from uuid import UUID
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.responses import FileResponse, JSONResponse
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from mrubyc_profiler_studio.comparison import compare_sessions
+
+from mrubyc_profiler_studio.comparison_export import (
+    create_comparison_document,
+    save_comparison,
+    comparison_to_csv,
+)
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[4]
 WEB_DIR = Path(__file__).resolve().parent
+for part in ("prototypes/stage1", "tests/stage2", "."):
+    path = str(PROJECT_ROOT / part)
+    if path not in sys.path:
+        sys.path.append(path)
+
+from .. import __version__
+from .api import router
+from .service import comparison_import, private_store, wire
+
 SESSION_DIR = PROJECT_ROOT / "studio" / "data" / "sessions"
 
 app = FastAPI(
-    title="mruby/c Profiler Studio",
-    docs_url="/api/docs",
+    title="mruby/c Profiler Studio", version=__version__,
+    docs_url=None,
     redoc_url=None,
 )
 
-app.mount(
-    "/static",
-    StaticFiles(directory=WEB_DIR / "static"),
-    name="static",
-)
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
+app.include_router(router)
+
+
+class LocalRequests:
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        request = Request(scope)
+        if sys.platform == "win32" and request.url.path.startswith("/api/v1/experiments"):
+            listing = request.method == "GET" and request.url.path == "/api/v1/experiments"
+            response = JSONResponse({"experiments": []} if listing else
+                                    {"detail": "Native campaigns require Linux and GCC. See HOW_TO_RUN.md."},
+                                    status_code=200 if listing else 422)
+            await response(scope, receive, send)
+            return
+        body_limit = None
+        if request.url.path.startswith("/api/") and request.method not in {"GET", "HEAD"}:
+            origin = request.headers.get("origin")
+            if (origin and origin != f"{request.url.scheme}://{request.url.netloc}") or (
+                request.url.path.startswith("/api/v1/") and request.headers.get("x-profiler-studio") != "1"
+            ):
+                await JSONResponse({"detail": "Same-origin Studio request required"}, 403)(scope, receive, send)
+                return
+            declared = request.headers.get("content-length", "")
+            body_limit = 16384 if request.headers.get("content-type", "").startswith("application/json") else 16 * 1024 * 1024
+            if declared and (not declared.isascii() or not declared.isdecimal() or len(declared)>9
+                             or int(declared)>body_limit):
+                await JSONResponse({"detail": "Request body exceeds the size limit"}, 413)(scope, receive, send)
+                return
+
+        async def local_headers(message):
+            if message["type"] == "http.response.start":
+                message["headers"] += [(b"cache-control", b"no-cache"), (b"x-content-type-options", b"nosniff"),
+                    (b"x-frame-options", b"DENY"),
+                    (b"content-security-policy", b"default-src 'self'; style-src 'self' 'unsafe-inline'; "
+                     b"object-src 'none'; base-uri 'none'; frame-ancestors 'none'")]
+            await send(message)
+
+        length = 0
+
+        async def bounded_body():
+            nonlocal length
+            message = await receive()
+            length += len(message.get("body", b""))
+            if body_limit is not None and length > body_limit:
+                raise HTTPException(413, "Request body exceeds the size limit")
+            return message
+
+        await self.app(scope, bounded_body, local_headers)
+
+
+app.add_middleware(LocalRequests)
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon():
+    return Response(status_code=204)
+
+
+STUDIO_ASSETS = {"style.css", "app.js", "analysis_views.js", "comparison_views.js",
+                 "studio_views.js", "studio_shell.js", "experiment_views.js"}
+
+
+@app.get("/static/{name}", include_in_schema=False)
+def static_asset(name: str):
+    if name not in STUDIO_ASSETS:
+        raise HTTPException(404, "Asset not found")
+    media = "text/css" if name.endswith(".css") else "text/javascript"
+    return FileResponse(WEB_DIR / "static" / name, media_type=media)
 
 
 class CompareRequest(BaseModel):
@@ -42,7 +130,7 @@ def load_session(session_id: str) -> dict:
 
     session_file = SESSION_DIR / session_id / "session.json"
 
-    if not session_file.is_file():
+    if session_file.resolve() != session_file or not session_file.is_file():
         raise HTTPException(404, f"Session not found: {session_id}")
 
     try:
@@ -53,7 +141,6 @@ def load_session(session_id: str) -> dict:
 
 @app.get("/", include_in_schema=False)
 def index():
-    from fastapi.responses import FileResponse
     return FileResponse(WEB_DIR / "templates" / "index.html")
 
 
@@ -75,7 +162,7 @@ def list_sessions():
     for directory in SESSION_DIR.iterdir():
         session_file = directory / "session.json"
 
-        if not directory.is_dir() or not session_file.is_file():
+        if session_file.resolve() != session_file or not directory.is_dir() or not session_file.is_file():
             continue
 
         try:
@@ -148,24 +235,30 @@ def list_sessions():
 
 @app.get("/api/sessions/{session_id}")
 def get_session(session_id: str):
-    return load_session(session_id)
+    return wire(load_session(session_id))
+
+
+def comparison_pair(request):
+    def resolve(key):
+        if key.startswith("uart-"):
+            try:
+                return comparison_import(key)
+            except (ValueError, OSError) as exc:
+                raise HTTPException(400, "Choose an available, complete UART import") from exc
+        return load_session(key)
+
+    a, b = resolve(request.baseline_session_id), resolve(request.candidate_session_id)
+    digest = a.get("source", {}).get("report_sha256")
+    if digest and digest == b.get("source", {}).get("report_sha256"):
+        raise HTTPException(400, "Identical UART report. Choose an independent capture.")
+    return a, b
 
 
 @app.post("/api/compare")
 def compare(request: CompareRequest):
-    baseline = load_session(request.baseline_session_id)
-    candidate = load_session(request.candidate_session_id)
+    baseline, candidate = comparison_pair(request)
 
-    return compare_sessions(baseline, candidate)
-from uuid import UUID
-from fastapi.responses import Response
-from pydantic import Field
-
-from mrubyc_profiler_studio.comparison_export import (
-    create_comparison_document,
-    save_comparison,
-    comparison_to_csv,
-)
+    return wire(compare_sessions(baseline, candidate))
 
 COMPARISON_DIR = PROJECT_ROOT / "studio" / "data" / "comparisons"
 
@@ -185,9 +278,12 @@ def load_comparison(comparison_id: str) -> dict:
     except ValueError as exc:
         raise HTTPException(400, "Invalid comparison ID") from exc
 
-    path = COMPARISON_DIR / f"{comparison_id}.json"
+    original = COMPARISON_DIR / f"{comparison_id}.json"
+    path = private_store() / "comparisons" / f"{comparison_id}.json"
 
     if not path.is_file():
+        path = original
+    if path.resolve() != path or not path.is_file():
         raise HTTPException(404, "Comparison not found")
 
     try:
@@ -204,8 +300,7 @@ def create_saved_comparison(request: SaveComparisonRequest):
             "Baseline and candidate must be different session records.",
         )
 
-    baseline = load_session(request.baseline_session_id)
-    candidate = load_session(request.candidate_session_id)
+    baseline, candidate = comparison_pair(request)
 
     analysis = compare_sessions(baseline, candidate)
 
@@ -219,7 +314,7 @@ def create_saved_comparison(request: SaveComparisonRequest):
         controlled_variables=request.controlled_variables,
     )
 
-    path = save_comparison(document, COMPARISON_DIR)
+    path = save_comparison(document, private_store() / "comparisons")
 
     return {
         "comparison_id": document["comparison_id"],

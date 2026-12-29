@@ -1,0 +1,5 @@
+* text=auto eol=lf
+# Preserve byte-exact provenance, including generated Cube files and mixed UART EOLs.
+firmware/** -text
+benchmarks/** -text
+studio/tests/fixtures/** -text

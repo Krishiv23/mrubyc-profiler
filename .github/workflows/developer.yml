@@ -1,0 +1,83 @@
+name: Developer workflow
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  portable:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-2022]
+        python: ["3.11", "3.13", "3.15"]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: profiler checkout
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          path: profiler checkout
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python profiler.py setup --offline-only
+      - run: python profiler.py doctor --no-ports
+      - run: python profiler.py setup
+      - run: python profiler.py setup --dev
+      - run: python profiler.py --help
+      - run: python profiler.py --version
+      - run: python firmware/Core/mrubyc/verify.py
+      - name: Run portable Studio, serial and launcher checks
+        shell: python
+        run: |
+          import os, subprocess
+          os.environ["PYTHONPATH"] = os.pathsep.join([".", "studio/src", "tests/stage2", "prototypes/stage1"])
+          python = ".profiler-venv/" + ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+          suites = ["parser", "report_splitter", "validator", "session_model", "import_service",
+                    "comparison", "comparison_export"]
+          subprocess.check_call([python, "-m", "pytest", "-q", "tests/public",
+                                 *[f"studio/tests/test_{s}.py" for s in suites]])
+      - if: runner.os == 'Windows'
+        shell: cmd
+        run: py -3 profiler.py doctor --no-ports
+
+  compiler:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-2022]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+      - uses: actions/checkout@v6
+        with:
+          repository: mruby/mruby
+          ref: 831da26b9021de0369d17b71b5667e2941a1a32d
+          path: upstream
+          submodules: recursive
+          persist-credentials: false
+      - if: runner.os == 'Linux'
+        working-directory: upstream
+        run: rake
+      - if: runner.os == 'Windows'
+        shell: cmd
+        working-directory: upstream
+        run: |
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+          set MRUBY_CONFIG=ci/msvc
+          call rake
+      - shell: python
+        run: |
+          import os, pathlib, subprocess, sys
+          exe = "mrbc.exe" if os.name == "nt" else "mrbc"
+          os.environ["MRBC"] = str(pathlib.Path("upstream/build/host/bin", exe).resolve(strict=True))
+          subprocess.check_call([sys.executable, "tests/public/compiler_check.py"])

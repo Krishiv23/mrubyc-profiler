@@ -310,7 +310,7 @@ def offline_receipt(path, ref, method, head, raw):
     session = decode_offline(raw,ref,plan)
     receipt = dict(plan=fp.identity(plan),raw_sha256=fp.digest(raw),measurement=fp.identity(session),
                    method=method,clock_origin="synthetic", eligibility="blocked")
-    if ref.get("execution") == "mixed-v1":
+    if ref.get("execution") in ("mixed-v1", "environment-v1"):
         from profile_workloads import check_result
         receipt["result_sha256"] = check_result(path,ref["benchmark"],path.name)
     return receipt

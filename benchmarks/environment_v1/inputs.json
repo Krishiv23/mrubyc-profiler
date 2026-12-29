@@ -1,0 +1,56 @@
+{
+  "fresh": {
+    "bench_arithmetic": {
+      "c_sha256": "b99842ea5c0101aa166a91fe57fe6565c8c593d613dfa6669454dd1a4d038b84",
+      "ruby_sha256": "9030e839873397b778a2c1ac18eb69a771b5490c09036f7f764dbed7572a8c92",
+      "sha256": "e05e1d404a0fa59e98c2b8a53fb071f4424cf76c6245758c0eb1af5dda734987"
+    },
+    "bench_control": {
+      "c_sha256": "6f0513c7f47ce889f360aa4528b953b933e6f1ad067e35e07cd36fa1780bfd6d",
+      "ruby_sha256": "b31b07511936ef798ab149bc1f45e7f533f9a1a4735a3729943d4da88526fc3f",
+      "sha256": "95372b155b6753ca058aef17b10d531f7b1caa60a74b0bc3d9f765369a0b4969"
+    },
+    "bench_method": {
+      "c_sha256": "f7b7be55adedc1a87592a858b7f09936cfd2ed2209c0f3969bd41427f6d277c8",
+      "ruby_sha256": "f19b1cf610bab1f17056f31468fe348fa1b936982ddad4bb402dd616b23fbb1e",
+      "sha256": "f36f16b5897972e65675389d5ea06802eaa3d3a3b1542fb9df9e0c8df519eec1"
+    },
+    "bench_preempt": {
+      "c_sha256": "d48a40430917bef704497d486c5eefc4e9dd72565f36f2547ffcff0f4711e858",
+      "ruby_sha256": "29fae334e7b007c2243906c064596e51fcd70e53c1f7fa27c544d9e654e96a29",
+      "sha256": "343cb1cb9c6f023fef44130dd0598c418c5836e5251fd601dec6d9635826fe03"
+    },
+    "bench_yield": {
+      "c_sha256": "248826aa9bdb841c8cb8e196e059b00518c920357b654e6b6944083f813a3739",
+      "ruby_sha256": "83f3d3bae9afea626de58e5c4652f07bb95be41327c9bd98465433f14630af37",
+      "sha256": "b57a1a350f57d692bcdfe0fe00159930191a4f8aac94b2b7d966904aa228893b"
+    }
+  },
+  "ring": {
+    "bench_arithmetic": {
+      "c_sha256": "b99842ea5c0101aa166a91fe57fe6565c8c593d613dfa6669454dd1a4d038b84",
+      "ruby_sha256": "9030e839873397b778a2c1ac18eb69a771b5490c09036f7f764dbed7572a8c92",
+      "sha256": "e05e1d404a0fa59e98c2b8a53fb071f4424cf76c6245758c0eb1af5dda734987"
+    },
+    "bench_control": {
+      "c_sha256": "9c1fe361cb6ef5b4d550e1f8903568ae4654aa2edeff33bffc379d2d23b05820",
+      "ruby_sha256": "504ac2c68fe943ac0b71eda49f043cf085399befef9045d9c3471a6c38797565",
+      "sha256": "d08728ad5b84165b627c6c934656b3058fa2957dfae965031d427549852e44f6"
+    },
+    "bench_method": {
+      "c_sha256": "f7b7be55adedc1a87592a858b7f09936cfd2ed2209c0f3969bd41427f6d277c8",
+      "ruby_sha256": "f19b1cf610bab1f17056f31468fe348fa1b936982ddad4bb402dd616b23fbb1e",
+      "sha256": "f36f16b5897972e65675389d5ea06802eaa3d3a3b1542fb9df9e0c8df519eec1"
+    },
+    "bench_preempt": {
+      "c_sha256": "d48a40430917bef704497d486c5eefc4e9dd72565f36f2547ffcff0f4711e858",
+      "ruby_sha256": "29fae334e7b007c2243906c064596e51fcd70e53c1f7fa27c544d9e654e96a29",
+      "sha256": "343cb1cb9c6f023fef44130dd0598c418c5836e5251fd601dec6d9635826fe03"
+    },
+    "bench_yield": {
+      "c_sha256": "248826aa9bdb841c8cb8e196e059b00518c920357b654e6b6944083f813a3739",
+      "ruby_sha256": "83f3d3bae9afea626de58e5c4652f07bb95be41327c9bd98465433f14630af37",
+      "sha256": "b57a1a350f57d692bcdfe0fe00159930191a4f8aac94b2b7d966904aa228893b"
+    }
+  }
+}

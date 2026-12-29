@@ -1,11 +1,12 @@
 """Local Stage 3 orchestration. No device interfaces."""
 import argparse
 from contextlib import contextmanager
-import fcntl
+import sys
+if sys.platform != "win32":
+    import fcntl
 import json
 import os
 import secrets
-import sys
 from pathlib import Path
 import tempfile
 import subprocess

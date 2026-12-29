@@ -223,10 +223,24 @@ def validate_session(session: ProfilingSession) -> list[ValidationCheck]:
                 f"block walk = {walked:,}.",
             )
 
-    # Average cycles per opcode fetch
+    if session.allocation.accounting_errors is not None:
+        record("accounting_errors", session.allocation.accounting_errors == 0,
+               f"Allocator accounting errors: {session.allocation.accounting_errors}")
+
+    # Current firmware reports sampled cycles, historical files use whole-window cycles.
+
     execution = session.execution
 
-    if (
+    if execution.opcode_samples is not None:
+        compare_sum("sample_sum", [op.executions for op in session.opcode_cycle_cost],
+                    execution.opcode_samples, "Opcode cycle samples")
+        total = session.total_measured_opcode_cycles
+        average = execution.average_measured_cycles
+        expected = (total * 100 // execution.opcode_samples / 100
+                    if execution.opcode_samples > 0 and total is not None else None)
+        record("average_measured_cycles", None if expected is None else expected == average,
+               f"Measured cycles per sample: expected {expected}, reported {average}")
+    elif (
         execution.total_cycles is None
         or execution.total_opcode_fetches is None
         or execution.average_cycles_per_fetch is None

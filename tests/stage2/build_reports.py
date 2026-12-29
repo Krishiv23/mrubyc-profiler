@@ -24,7 +24,7 @@ def recipe(debug, *, single=False):
                 "-fno-pie", "-no-pie", "-Wl,--gc-sections", "-Itests/stage0/host", "-I"+str(vm), "-I"+str(app)]
     settings.extend("-D"+name+"=0" for name, _ in fp.BIT_FIELDS)
     settings.extend(["-DMRBC_RUNTIME_DEBUG=1"] if debug else ["-DMRBC_RUNTIME_DEBUG=0", "-DNDEBUG"])
-    files = [*vm.glob("*.c"), *app.glob("bench_*.c"), app/"start_mrubyc.c",
+    files = [*vm.glob("*.c"), *[app / f"bench_{name}.c" for name in fp.WORKLOADS], app/"start_mrubyc.c",
              *app.glob("profile_*.c"), tests/"test_report.c", tests/"port.c"]
     files.remove(app/"profile_report.c")  # included by the boundary fixture
     if single:

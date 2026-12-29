@@ -539,10 +539,10 @@ def compare_sessions(
 
     memory_rows.append(
         _metric(
-            "Reported fragmentation after run",
+            "Used/free block transitions after run",
             baseline_fragmentation,
             candidate_fragmentation,
-            "reported units",
+            "count",
         )
     )
 

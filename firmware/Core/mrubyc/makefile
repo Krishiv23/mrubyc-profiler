@@ -5,9 +5,14 @@ INPUTS := $(addsuffix .rb,$(NAMES)) $(addsuffix .c,$(NAMES)) ../mrubyc_src/mrbli
 .PHONY: all verify regenerate
 all: verify
 
+ifeq ($(OS),Windows_NT)
+PYTHON ?= py -3
+else
+PYTHON ?= python3
+endif
+
 verify: $(INPUTS) workloads.sha256
-	@sha256sum $(INPUTS) | cmp - workloads.sha256 || { echo "Workload digest mismatch. Review Ruby and generated C inputs." >&2; exit 1; }
-	@echo "Verified reviewed workload inputs"
+	@$(PYTHON) -B verify.py
 
 # Explicit generation always writes to a new user-selected directory.
 regenerate:

@@ -64,3 +64,16 @@ __pycache__/
 .env
 .env.local
 /public-trial/
+
+# Private owner-held Stage 4 evidence
+/stage4_results/
+
+# Developer-local inputs and selected task registry
+/.profiler-venv/
+/workloads/user/*
+!/workloads/user/README.md
+/firmware/Core/mrubyc/custom_tasks.h
+/firmware/Core/mrubyc/.custom-*
+/tmpe
+/single-build.*/
+/capture*.txt

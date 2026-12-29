@@ -14,6 +14,7 @@ let selectedOpcodeName = null;
 let opcodeSortKey = "total_cycles";
 let opcodeSortAscending = false;
 let opcodeSearch = "";
+let opcodeFamilyFilter = "";
 
 
 function element(tag, className, value) {
@@ -27,6 +28,7 @@ function element(tag, className, value) {
 
 function formatNumber(value) {
     if (value === null || value === undefined) return "—";
+    if (typeof value === "string" && /^-?\d+$/.test(value)) return BigInt(value).toLocaleString("en-US");
     return Number(value).toLocaleString("en-US");
 }
 
@@ -66,7 +68,12 @@ function addSection(title, rows) {
    Session browser
 ----------------------------------------- */
 
+const sessionViews = new Set(["overview","tasks","memory","scheduler","opcodes","validation"]);
+let initialSelection = true;
+let listRevision = 0;
 async function loadSessions() {
+    const request = ++listRevision;
+    const revision = selectionRevision;
     statusMessage.textContent = "Loading sessions...";
 
     sessionList.replaceChildren(
@@ -74,24 +81,55 @@ async function loadSessions() {
     );
 
     try {
-        const response = await fetch("/api/sessions");
+        const response = await fetch("/api/sessions", {signal:AbortSignal.timeout(30000)});
 
         if (!response.ok) {
             throw new Error(`HTTP ${response.status}`);
         }
 
         const data = await response.json();
+        if (request !== listRevision) return;
         sessions = data.sessions || [];
+        await refreshExplorer();
 
         sessionCount.textContent =
-            `${sessions.length} session(s)`;
+            `${sessions.length + studioImports.length} local records`;
 
         renderSessionList();
+        if (request !== listRevision || revision !== selectionRevision) return;
+        statusMessage.textContent = "Library refreshed";
+        if (selectedExperiment || studioSelection) {
+            const present = selectedExperiment ? studioExperiments.some(job => job.id === selectedExperiment) :
+                studioImports.some(row => row.id === studioSelection.id);
+            if (!present) {
+                clearSubject();
+                renderActiveView();
+                showError(new Error("Selected evidence is no longer available. Choose another record."));
+            }
+            return;
+        }
+        if (activeView === "experiments") {
+            if (studioExperiments.some(job => job.id === localStorage.getItem("studio-experiment"))) go("experiments");
+            return;
+        }
+        if (!sessionViews.has(activeView)) return;
 
+        if (!studioSelection && initialSelection) {
+            const saved = sessionStorage.getItem("studio-import");
+            initialSelection = false;
+            if (studioImports.some(item => item.id === saved)) {
+                await selectImport(saved);
+                return;
+            }
+        }
+        if (selectedSessionId && !sessions.some(row => row.session_id === selectedSessionId)) {
+            clearSubject();
+            renderActiveView();
+            showError(new Error("Selected capture is no longer available."));
+            return;
+        }
         if (!sessions.length) {
-            workspace.replaceChildren(
-                element("div", "empty-message", "No sessions found.")
-            );
+            if (!studioSelection && sessionViews.has(activeView)) renderActiveView();
             return;
         }
 
@@ -103,23 +141,36 @@ async function loadSessions() {
             selectedSessionId = sessions[0].session_id;
         }
 
-        await selectSession(selectedSessionId);
+        if (!studioSelection) await selectSession(selectedSessionId);
 
     } catch (error) {
+        if (request !== listRevision) return;
         sessionList.replaceChildren(
-            element("div", "empty-message", "Could not load sessions.")
+            element("div", "empty-message", "Could not load sessions."), button("Retry", loadSessions)
         );
 
         statusMessage.textContent = "Session loading failed";
-        console.error(error);
+        showError(error);
     }
 }
 
 
 function renderSessionList() {
-    sessionList.replaceChildren();
+    populateSessions();
+    if (!sessionList.childElementCount) {
+        sessionList.append(element("p","empty-message","No matching records."), button("Clear filters", () => {
+            document.querySelector("#session-filter").value = "";
+            document.querySelector("#explorer-kind").value = "sessions";
+            renderSessionList();
+        }));
+    }
+}
 
-    for (const session of sessions) {
+function populateSessions() {
+    sessionList.replaceChildren();
+    if (renderExplorerEntries()) return;
+
+    for (const session of sessions.filter(item => explorerMatches(item))) {
         const button = element("button", "session-entry");
         button.type = "button";
 
@@ -171,36 +222,51 @@ function renderSessionList() {
 
 
 async function selectSession(sessionId) {
+    const revision = clearSubject();
+    workspaceTitle.textContent = "Opening session";
+    workspaceInfo.textContent = sessionId.slice(0,12);
+    document.querySelector("#data-origin").textContent = "Historical UART";
+    statusMessage.textContent = "Loading session";
+    if (!sessionViews.has(activeView)) activeView = "overview";
+    studioSelection = null;
+    currentSession = null;
     selectedSessionId = sessionId;
+    document.querySelector("#explorer-kind").value = "sessions";
     renderSessionList();
 
-    workspace.replaceChildren(
-        element("div", "loading-message", "Loading session...")
-    );
+    if (sessionViews.has(activeView)) {
+        workspace.replaceChildren(element("div", "loading-message", "Loading session..."));
+    }
 
     try {
         const response = await fetch(
-            `/api/sessions/${encodeURIComponent(sessionId)}`
+            `/api/sessions/${encodeURIComponent(sessionId)}`, {signal:AbortSignal.timeout(30000)}
         );
 
         if (!response.ok) {
             throw new Error(`HTTP ${response.status}`);
         }
 
-        currentSession = await response.json();
+        const session = await response.json();
+        if (revision !== selectionRevision) return;
+        currentSession = session;
+        document.querySelector("#data-origin").textContent = "Legacy UART · unassured timing";
 
         selectedOpcodeName = null;
-        renderActiveView();
+        activeTaskIndex = null;
+        legacyTaskSearch = "";
+        if (sessionViews.has(activeView)) renderActiveView();
 
         statusMessage.textContent = "Session loaded";
 
     } catch (error) {
+        if (revision !== selectionRevision) return;
         workspace.replaceChildren(
             element("div", "empty-message", error.message)
         );
 
         statusMessage.textContent = "Session loading failed";
-        console.error(error);
+        showError(error);
     }
 }
 
@@ -220,9 +286,12 @@ function updateModuleTabs() {
 
 
 function renderActiveView() {
-    if (!currentSession) return;
-
     updateModuleTabs();
+    if (renderStudioView()) return;
+    if (!currentSession && activeView !== "compare") {
+        workspace.replaceChildren(element("div", "empty-message", "Select or import a profiling session."));
+        return;
+    }
 
     switch (activeView) {
         case "opcodes":
@@ -253,8 +322,7 @@ function renderActiveView() {
 
 document.querySelectorAll(".module-tab[data-view]").forEach(tab => {
     tab.addEventListener("click", () => {
-        activeView = tab.dataset.view;
-        renderActiveView();
+        go(tab.dataset.view);
     });
 });
 
@@ -295,6 +363,7 @@ function renderOverview(session) {
         ["Execution time", execution.execution_time_us !== null
             ? `${formatNumber(execution.execution_time_us)} µs` : "—"],
         ["Opcode fetches", formatNumber(execution.total_opcode_fetches)],
+        ["Measured cycles / sample", execution.average_measured_cycles ?? "—"],
         ["Average cycles / fetch",
             execution.average_cycles_per_fetch ?? "—"],
         ["Total task VM cycles",
@@ -543,6 +612,13 @@ function svgElement(tag, attributes = {}) {
 
 /*
 */
+function activateWithKeyboard(event) {
+    if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        event.currentTarget.dispatchEvent(new MouseEvent("click", {bubbles:true}));
+    }
+}
+
 function createPaneSplitter(direction, container, first, second) {
     const splitter = element(
         "div",
@@ -550,6 +626,22 @@ function createPaneSplitter(direction, container, first, second) {
     );
 
     splitter.setAttribute("role", "separator");
+    splitter.tabIndex = 0;
+    function resize(size, total) {
+        const limit = Math.min(180, (total - 5) / 2);
+        const position = Math.max(limit, Math.min(total - 5 - limit, size));
+        const template = `${position}px 5px minmax(0, 1fr)`;
+        if (direction === "horizontal") container.style.gridTemplateColumns = template;
+        else container.style.gridTemplateRows = template;
+    }
+    splitter.addEventListener("keydown", event => {
+        const keys = direction === "horizontal" ? ["ArrowLeft","ArrowRight"] : ["ArrowUp","ArrowDown"];
+        if (!keys.includes(event.key)) return;
+        event.preventDefault();
+        const dimension = direction === "horizontal" ? "width" : "height";
+        resize(first.getBoundingClientRect()[dimension] + (event.key === keys[0] ? -16 : 16),
+               container.getBoundingClientRect()[dimension]);
+    });
     splitter.setAttribute("aria-orientation",
         direction === "horizontal" ? "vertical" : "horizontal");
 
@@ -579,22 +671,7 @@ function createPaneSplitter(direction, container, first, second) {
 
             const delta = currentPosition - startPosition;
 
-            const minimum = 180;
-            const maximum = totalSize - 180;
-            const newSize = Math.max(
-                minimum,
-                Math.min(maximum, firstSize + delta)
-            );
-
-            const percentage = newSize / totalSize * 100;
-
-            if (direction === "horizontal") {
-                container.style.gridTemplateColumns =
-                    `${percentage}% 5px ${100 - percentage}%`;
-            } else {
-                container.style.gridTemplateRows =
-                    `${percentage}% 5px ${100 - percentage}%`;
-            }
+            resize(firstSize + delta, totalSize);
         }
 
         function stop() {
@@ -636,8 +713,8 @@ function renderOpcodeExplorer(session) {
         return;
     }
 
-    if (!selectedOpcodeName ||
-        !opcodes.some(item => item.name === selectedOpcodeName)) {
+    if (selectedOpcodeName === null || (selectedOpcodeName &&
+        !opcodes.some(item => item.name === selectedOpcodeName))) {
         const highest = [...opcodes].sort(
             (a, b) => b.total_cycles - a.total_cycles
         )[0];
@@ -663,16 +740,35 @@ function renderOpcodeExplorer(session) {
         element("span", "", "Filter:")
     );
 
+    const hadSearchFocus = document.activeElement?.classList.contains("opcode-query");
     const search = document.createElement("input");
+    search.className = "opcode-query";
+    search.setAttribute("aria-label", "Search opcodes");
     search.type = "search";
     search.placeholder = "Opcode name...";
     search.value = opcodeSearch;
     search.addEventListener("input", () => {
         opcodeSearch = search.value;
-        renderOpcodeExplorer(session);
+        renderActiveView();
     });
 
     searchContainer.appendChild(search);
+    const families = element("select");
+    families.setAttribute("aria-label", "Opcode family");
+    families.add(new Option("All families", ""));
+    for (const name of [...new Set(opcodes.map(item => opcodeFamily(item.name).name))]) {
+        families.add(new Option(name,name));
+    }
+    families.value = opcodeFamilyFilter;
+    families.onchange = () => {
+        opcodeFamilyFilter = families.value;
+        renderActiveView();
+        workspace.querySelector('[aria-label="Opcode family"]').focus();
+    };
+    searchContainer.append(families,button("Clear selection", () => {
+        selectedOpcodeName = "";
+        renderActiveView();
+    }));
 
     const tableWrapper = element("div", "opcode-table-wrapper");
     const table = element("table", "opcode-table");
@@ -699,6 +795,8 @@ function renderOpcodeExplorer(session) {
             )
         );
 
+        th.tabIndex = 0;
+        th.addEventListener("keydown", activateWithKeyboard);
         th.addEventListener("click", () => {
             if (opcodeSortKey === key) {
                 opcodeSortAscending = !opcodeSortAscending;
@@ -707,7 +805,7 @@ function renderOpcodeExplorer(session) {
                 opcodeSortAscending = false;
             }
 
-            renderOpcodeExplorer(session);
+            renderActiveView();
         });
 
         headerRow.appendChild(th);
@@ -717,9 +815,8 @@ function renderOpcodeExplorer(session) {
     table.appendChild(thead);
 
     const filtered = opcodes.filter(
-        item => item.name.toLowerCase().includes(
-            opcodeSearch.toLowerCase()
-        )
+        item => item.name.toLowerCase().includes(opcodeSearch.toLowerCase()) &&
+            (!opcodeFamilyFilter || opcodeFamily(item.name).name === opcodeFamilyFilter)
     );
 
     filtered.sort((a, b) => {
@@ -728,7 +825,10 @@ function renderOpcodeExplorer(session) {
 
         let comparison;
 
-        if (typeof av === "string") {
+        if (av == null || bv == null) return Number(av == null) - Number(bv == null);
+        if (["executions","total_cycles"].includes(opcodeSortKey)) {
+            comparison = BigInt(av) === BigInt(bv) ? 0 : BigInt(av) < BigInt(bv) ? -1 : 1;
+        } else if (typeof av === "string") {
             comparison = av.localeCompare(bv);
         } else {
             comparison = (av ?? 0) - (bv ?? 0);
@@ -750,8 +850,8 @@ function renderOpcodeExplorer(session) {
             opcode.name,
             formatNumber(opcode.executions),
             formatNumber(opcode.total_cycles),
-            Number(opcode.average_cycles).toFixed(2),
-            `${Number(opcode.cycle_share_percent).toFixed(2)}%`
+            opcode.average_cycles ?? "—",
+            d3Percent(opcode.cycle_share_percent)
         ];
 
         cells.forEach((value, index) => {
@@ -764,9 +864,11 @@ function renderOpcodeExplorer(session) {
             );
         });
 
+        row.tabIndex = 0;
+        row.addEventListener("keydown", activateWithKeyboard);
         row.addEventListener("click", () => {
             selectedOpcodeName = opcode.name;
-            renderOpcodeExplorer(session);
+            renderActiveView();
         });
 
         tbody.appendChild(row);
@@ -774,6 +876,8 @@ function renderOpcodeExplorer(session) {
 
     table.appendChild(tbody);
     tableWrapper.appendChild(table);
+    if (!filtered.length) tableWrapper.append(element("p","empty-message","No matching opcodes."),
+        button("Clear filters", () => {opcodeSearch = opcodeFamilyFilter = ""; renderActiveView();}));
 
     left.append(tableHeading, searchContainer, tableWrapper);
 
@@ -799,7 +903,7 @@ function renderOpcodeExplorer(session) {
         "aria-label": "Opcode execution cost treemap"
     });
 
-    const treeItems = [...opcodes].sort(
+    const treeItems = [...filtered].sort(
         (a, b) => b.total_cycles - a.total_cycles
     );
 
@@ -829,7 +933,7 @@ function renderOpcodeExplorer(session) {
         const title = svgElement("title");
         title.textContent =
             `${item.name} · ${formatNumber(item.total_cycles)} cycles · ` +
-            `${Number(item.cycle_share_percent).toFixed(2)}%`;
+            d3Percent(item.cycle_share_percent);
 
         group.append(rect, title);
 
@@ -851,15 +955,19 @@ function renderOpcodeExplorer(session) {
                 });
 
                 share.textContent =
-                    `${Number(item.cycle_share_percent).toFixed(2)}%`;
+                    d3Percent(item.cycle_share_percent);
 
                 group.appendChild(share);
             }
         }
 
+        group.setAttribute("tabindex","0");
+        group.setAttribute("role","button");
+        group.setAttribute("aria-label",title.textContent);
+        group.addEventListener("keydown", activateWithKeyboard);
         group.addEventListener("click", () => {
             selectedOpcodeName = item.name;
-            renderOpcodeExplorer(session);
+            renderActiveView();
         });
 
         svg.appendChild(group);
@@ -926,14 +1034,15 @@ function renderOpcodeExplorer(session) {
    layout.append(left, horizontalSplitter, right);
 
     workspace.replaceChildren(layout);
+    if (hadSearchFocus) search.focus();
 
     workspaceTitle.textContent = "Opcode Explorer";
 
     workspaceInfo.textContent =
         `${opcodes.length} opcodes · ${session.opcode_cycle_measurement_scope || "cycle profiling"}`;
 
-    statusMessage.textContent =
-        `Selected ${selectedOpcodeName} · ${Number(selected.cycle_share_percent).toFixed(2)}% of measured opcode cycles`;
+    statusMessage.textContent = selected ?
+        `Selected ${selectedOpcodeName} · ${d3Percent(selected.cycle_share_percent)} of measured opcode cycles` : "No opcode selected";
 }
 
 
@@ -947,13 +1056,13 @@ function addOpcodeDetails(container, opcode) {
         ["Executions", formatNumber(opcode.executions)],
         ["Total measured cycles", formatNumber(opcode.total_cycles)],
         ["Average cycles / execution",
-            Number(opcode.average_cycles).toFixed(2)],
+            opcode.average_cycles ?? "—"],
         ["Measured cycle share",
-            `${Number(opcode.cycle_share_percent).toFixed(2)}%`],
+            d3Percent(opcode.cycle_share_percent)],
         ["Fetch frequency share",
             opcode.execution_share === null
                 ? "—"
-                : `${Number(opcode.execution_share).toFixed(2)}%`],
+                : d3Percent(opcode.execution_share)],
         ["Measurement scope",
             currentSession.opcode_cycle_measurement_scope || "—"]
     ];
@@ -985,4 +1094,4 @@ document.getElementById("refresh-sessions")
     .addEventListener("click", loadSessions);
 
 
-loadSessions();
+startStudio();

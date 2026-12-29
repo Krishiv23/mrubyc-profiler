@@ -57,7 +57,8 @@ def flag(word):
     return word == "1"
 
 
-def decode(raw, expected, seen):
+def frame(raw):
+    """Read wire fields and check framing without binding capture identity."""
     require(type(raw) is bytes and len(raw) <= MAX_FRAME and raw.endswith(b"\n"), "incomplete or oversized")
     lines = raw.splitlines(True)
     require(5 <= len(lines) <= 3 + 8 + 224 + 1, "frame length")
@@ -66,23 +67,16 @@ def decode(raw, expected, seen):
     head, policy, status, *rows, trailer = [x[:-1].decode("ascii") for x in lines]
     tag, sid, digest = head.split()
     require(tag == "M2" and digest == CATALOGUE, "version or catalogue")
-    require(sid not in seen, "duplicate session")
-    require(expected.get("session") == sid and expected.get("catalogue") == digest
-            and expected.get("schema") == VERSION, "capture identity")
     end, same, count, length, check = trailer.split()
     body = raw[:-len(lines[-1])]
     require(end == "END" and sid == same and len(body) == number(length), "end or length")
     require(check == "%08x" % crc32(body), "CRC")
-    obj = deepcopy(expected)
-    try:
-        require(policy_line(obj) == policy, "effective policy")
-    except (KeyError, TypeError) as exc:
-        raise ValueError("plan") from exc
+    obj = {}
     marker, complete, outcome, clock, loss, overflow = status.split()
     require(marker == "S", "status")
     obj.update(complete=flag(complete), outcome=outcome, loss=number(loss), loss_overflow=flag(overflow),
                records=[], tasks=[])
-    obj["clock"]["status"] = clock
+    obj["clock_status"] = clock
     for line in rows:
         tag, *fields = line.split()
         if tag == "T":
@@ -96,6 +90,21 @@ def decode(raw, expected, seen):
                     record[name] = number(token) if name in ("subject", "value", "seen", "expected") else token
             obj["records"].append(record)
     require(number(count) == len(obj["records"]), "record count")
+    return sid, policy, obj
+
+
+def decode(raw, expected, seen):
+    sid, policy, fields = frame(raw)
+    require(sid not in seen, "duplicate session")
+    require(expected.get("session") == sid and expected.get("catalogue") == CATALOGUE
+            and expected.get("schema") == VERSION, "capture identity")
+    obj = deepcopy(expected)
+    try:
+        require(policy_line(obj) == policy, "effective policy")
+    except (KeyError, TypeError) as exc:
+        raise ValueError("plan") from exc
+    obj["clock"]["status"] = fields.pop("clock_status")
+    obj.update(fields)
     obj["records"].extend(list(ratios(obj)))
     validate(obj)
     seen.add(sid)

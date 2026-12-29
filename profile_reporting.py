@@ -18,7 +18,7 @@ from firmware_provenance import require
 
 VERSION = "mrubyc-profiler/report/1"
 PIN = "mrubyc-profiler/report-input/1"
-KINDS = ("native","suite","plain","uart","archives","failure")
+KINDS = ("native","suite","plain","uart","archives","failure","capture-failure")
 
 
 def filehash(path):
@@ -27,7 +27,7 @@ def filehash(path):
 
 
 def captures(root,kind):
-    if kind=="uart":
+    if kind in ("uart","capture-failure"):
         return [root]
     # Archived comparisons are pinned to the two original captures, independent of session IDs.
     expected = ("53857b9ada8da9aafb0e1f1c410094722c44eb202ce9ba79bb9a6541cbbe1ef2",
@@ -44,11 +44,11 @@ def inputs(root,kind,review=None):
             Path("run_profiler_build_matrix.py"),Path("tests/stage2/check_reports.py"),
             Path("tests/stage2/build_reports.py")]
     code += [Path("profile_"+s+".py") for s in
-             ("campaign","validation","eligibility","analysis","experiment","capture","resources","legacy","workloads")]
+             ("campaign","validation","eligibility","analysis","experiment","capture","resources","legacy","workloads","environment")]
     code += list(Path("prototypes/stage1").glob("*.py"))
     code += list(Path("studio/src/mrubyc_profiler_studio/importer").glob("*.py"))
     code += [Path("prototypes/stage1/catalogue.psv")]
-    if kind in ("uart","archives"):
+    if kind in ("uart","archives","capture-failure"):
         files = {str(i):filehash(p) for i,p in enumerate(captures(root,kind))}
     else:
         dirs = {"plain":["off","summary","pair-off","pair-summary"]}.get(kind,["."])
@@ -175,7 +175,12 @@ def repeat_table(doc, rep):
 
 
 def suite(doc,root,review):
-    result=campaign.report(root,"suite",review)
+    name = ex.read(root/"campaign.json")["name"]
+    design = campaign.plan(name)
+    environment = name == "environment"
+    result=campaign.report(root,name,review)
+    if name != "suite":
+        doc["title"] = "Environmental monitoring campaign" if environment else "Mixed workload · " + name
     doc["analysis"]=result
     doc["summary"]=f'{result["completed"]} completed · {result["attempted"]} attempts · {result["failed"]} failed · {result["replaced"]} replaced · {result["builds"]} builds'
     doc["limits"].append("ABBA blocks. Two pairs per completed contrast. Equal scores alone cannot establish equivalent work.")
@@ -187,26 +192,28 @@ def suite(doc,root,review):
     table(doc,"review","Workload review · measurement bindings",
           "Pair|Baseline measurement SHA-256|Candidate measurement SHA-256|Controls|Outcomes",
           [[k,*v["measurements"],v["controls_matched"],v["outcomes_verified"]] for k,v in
-           (ex.read(review) if review else campaign.review_packet(*campaign.verified(root,"suite")))["pairs"].items()])
+           (ex.read(review) if review else campaign.review_packet(*campaign.verified(root,name)))["pairs"].items()])
     for label,c in sorted(result["conditions"].items()):
         store=root/label
         v=experiment(doc,store,label,"mixed")
         require(c["head"]==v["head"],"journal changed")
-        expected=campaign.plan("suite")["conditions"][label]["expected"]
+        expected=design["conditions"][label]["expected"]
         outcomes=[]
         for t in c["attempts"]:
             if t["exclusions"]:
                 continue
             actual=(store/"ledger"/t["session"]/"results.txt").read_text().split()[2:]
             outcomes.append([t["session"][:10],*map(int,actual)])
-        table(doc,"outcomes",label+" · functional checks","Trial|Arithmetic|Branches|Score|Yields|Priority writes",
+        names = (list(campaign.work.environment.TASK_NAMES.values()) if environment else
+                 ["Arithmetic","Branches","Score","Yields","Priority writes"])
+        table(doc,"outcomes",label+" · functional checks","Trial|"+"|".join(names),
               [["Expected",*[expected[k] for k in campaign.work.WORK]],*outcomes])
         r=doc["sources"][label]["arms"]["baseline"]
         table(doc,"builds",label+" · workload identity","Compiler|ELF SHA-256|Workload SHA-256|Method RITE SHA-256",
-              [[r["compiler"],r["plan"]["build"]["elf"],c["workload"]["sha256"],r["ruby"]["bench_method"]["sha256"]]])
+              [[r["compiler"],r["plan"]["build"]["elf"],c["workload"]["sha256"],r["ruby"]["bench_control" if environment else "bench_method"]["sha256"]]])
         m=c["metrics"]
         table(doc,"tasks",label+" · median counts","Task|Calls|Completed|Exceptions|Yields|Preempt requests",
-              [[task]+[m[task+"."+k].get("median") for k in ("calls","completed","exceptions","yields","preempt")]
+              [[(campaign.work.environment.TASK_NAMES[task] if environment else task)]+[m[task+"."+k].get("median") for k in ("calls","completed","exceptions","yields","preempt")]
                for task in campaign.work.WORK],1)
         table(doc,"memory",label+" · memory observations","Metric|Unit|Runs|Median|Min|Max|Sample SD",
               [(k,d["unit"],d["n"],d.get("median"),d.get("minimum"),d.get("maximum"),d.get("sd"))
@@ -275,8 +282,22 @@ def model(root,kind,review=None):
                        "Changes use matched pairs. Sample SD is approximate. Fractions are exact. No overall optimization verdict."])
     doc=dict(schema=VERSION,origin=origin,kind=kind,sections=[],sources={},heads={},limits=limits,
              title=dict(native="Five-task runtime",suite="Mixed workload campaign",plain="Firmware footprint",
-                        uart="UART diagnostics",archives="Archived arithmetic workloads",failure="Incomplete capture")[kind])
-    if kind=="suite":
+                        uart="UART diagnostics",archives="Archived arithmetic workloads",failure="Incomplete capture",
+                        **{"capture-failure":"Unbound M2 capture diagnosis"})[kind])
+    if kind=="capture-failure":
+        require(root.stat().st_size <= 37200, "capture too large")
+        raw = root.read_bytes()
+        data = validation.inspect_unbound(raw)
+        doc["origin"] = data["origin"]
+        doc["summary"] = f'{data["status"]} capture · comparison PROHIBITED'
+        doc["limits"].append("Raw bytes establish neither BUILD authenticity nor process disposition.")
+        evidence = [("Bytes", len(raw)), ("SHA-256", fp.digest(raw)),
+                    ("BUILD claim", data.get("build_banner")), ("Diagnostic response", data.get("response")),
+                    ("Timing", data["timing"]), ("Comparison", data["comparison"])]
+        table(doc,"evidence","Capture evidence","Field|Value",evidence)
+        table(doc,"diagnosis","Capture findings","Code|Action",
+              [(f["code"],f["action"]) for f in data["findings"]])
+    elif kind=="suite":
         suite(doc,root,review)
     elif kind=="plain":
         plain(doc,root)
@@ -322,13 +343,17 @@ def csvs(d):
 def terminal(d):
     lines=[d["title"]+" · "+d["origin"],d["summary"],*d["limits"]]
     for t in d["sections"]:
-        if t["key"] in ("decisions","resources","repeat","comparisons"):
+        if t["key"] in ("decisions","resources","repeat","comparisons","diagnosis"):
             lines.append(" | ".join(t["columns"]))
             lines.extend(" | ".join(map(show,row)) for row in t["rows"])
     return "\n".join(lines)+"\n"
 
 
 def instructions(d):
+    if "studio_inputs" in d["manifest"]:
+        return ("Open the original Studio experiment and select Verify pinned inputs. "
+                "Keep its exact journal, workload, operation records and optional matching review. "
+                "The package checksum list can also verify the downloaded files.")
     review=" --review APPROVAL_FILE" if d["manifest"]["review"] else ""
     return ("Fedora · Python 3, project checkout, native dependencies and GNU readelf. "
             "Keep the exact original evidence and tool versions. Replace SOURCE with the original store or file. "

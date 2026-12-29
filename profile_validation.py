@@ -1,6 +1,8 @@
 """Read-only derived decisions. Never call a producer or repair a journal."""
 import base64
-import fcntl
+import sys
+if sys.platform != "win32":
+    import fcntl
 import os
 import re
 import subprocess
@@ -62,6 +64,44 @@ def classify(raw):
         studio_bridge.legacy(raw)
         return "LEGACY"
     return "PARTIAL"
+
+
+def inspect_unbound(raw):
+    """Inspect transport evidence without admitting the sender or execution."""
+    import transport
+
+    banner, _, remainder = raw.partition(b"\n")
+    body = remainder if raw.startswith(b"BUILD ") else raw
+    identity = banner[6:].decode("ascii", "replace")[:80] if raw.startswith(b"BUILD ") else None
+    result = dict(origin="unbound M2 import", comparison="PROHIBITED", timing="unknown",
+                  build_banner=identity, findings=[])
+    kind = classify(raw) if not body.lstrip().startswith(b"====") else "PARTIAL"
+    if kind in {"REJECT", "REJECT_DEBUG", "OBS2", "PAIR"}:
+        result.update(status="diagnostic", response=body.splitlines()[0].decode("ascii", "replace")[:160])
+        why = kind
+    elif kind in {"MISSING_END", "BUILD_ONLY", "PARTIAL"}:
+        why = "MISSING_END" if kind != "PARTIAL" else "PARTIAL_FRAME"
+        result["status"] = "incomplete"
+    else:
+        try:
+            sid, policy, fields = transport.frame(body)
+        except ValueError as error:
+            result.update(status="invalid", frame_error=str(error))
+            why = "CRC" if str(error) == "CRC" else "FRAME_INVALID"
+        else:
+            result.update(status="limited" if fields["complete"] else "incomplete",
+                          session=sid, policy=policy, wire_fields=fields)
+            why = "NO_CAPTURE_PLAN"
+    action = {
+        "NO_CAPTURE_PLAN": "Associate the original capture plan and execution evidence offline.",
+        "CRC": "Retain the bytes and inspect the capture link for corruption.",
+        "REJECT": "Inspect the declared admission request and original programming record.",
+        "REJECT_DEBUG": "Inspect the original debug and admission policy.",
+        "OBS2": "Inspect the original diagnostic plan. This is not an M2 measurement.",
+        "PAIR": "Inspect the original matched overhead evidence.",
+    }.get(why, "Retrieve the complete capture and check its framing.")
+    result["findings"].append(dict(code=why, action=action, observed=result.get("frame_error")))
+    return result
 
 
 def decode(raw, expected, recipe=None):
@@ -263,7 +303,7 @@ def _validate(store, name, head, log, basis):
                 out.setdefault("controls", {})[arm] = fp.identity(dict(
                     fixture=side["fixture"], sources=side["sources"],
                     flags=[x for x in flags if x not in ("-DNDEBUG", "-DMRBC_RUNTIME_DEBUG="+debug)]))
-                if ref.get("execution")=="mixed-v1":
+                if ref.get("execution") in ("mixed-v1", "environment-v1"):
                     out["controls"][arm] = fp.identity([out["controls"][arm], side["firmware"],
                                                         side["compiler"],side["mrbc"]])
                 require(ref["recipe"].encode() in pipe.evidence_bytes(folder/"emitter"), "native identity")
