@@ -22,7 +22,7 @@ Choose one block. **Testing an unpublished ZIP?** Use the [WSL ZIP instructions]
 
 ### Ubuntu 24.04+ or Debian 12+
 
-Run in the Linux terminal. Open the printed URL yourself, using your Windows browser for WSL.
+Run in the Linux terminal. Open the printed URL on your browser.
 
 ```bash
 cd ~
