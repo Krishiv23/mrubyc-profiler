@@ -1,21 +1,18 @@
-# Run mruby/c Profiler
+# How to run mruby/c Profiler
 
-## A. What do you want to do?
+## 1. What you need
 
-| Goal | Start here |
-|---|---|
-| Open Studio without hardware | [Install once](#b-first-time-installation), then [explore the demo](#d-hardware-free-demo) |
-| Use Ubuntu on Windows | [WSL2 setup](#ubuntu-on-wsl2) or [test a ZIP](#test-a-candidate-zip-in-wsl) |
-| Open an existing capture.txt | [Import a recording](#e-import-an-existing-uart-recording) |
-| Run the included firmware | [Build an example](#f-profile-the-included-ruby-programs) |
-| Profile my Ruby code | [Create a task](#g-profile-your-own-ruby-programs) |
-| Compare and export measurements | [Compare and export](#compare-and-export) |
+- To explore samples, install Git and Python 3.11+. No hardware is needed.
+- To compile Ruby tasks, also install mruby 4.0.0 `mrbc`.
+- To measure a board, also use STM32CubeIDE, STM32CubeProgrammer, NUCLEO-F401RE, and serial access.
 
-## B. First-time installation
+Setup creates a local Python environment automatically.
 
-Choose **one** system. Studio needs Python 3.11+ and Internet access for setup. It installs its own packages in `.profiler-venv`. No activation is needed. You can complete sections B–E without hardware, Ruby or STM32 software.
+## 2. Install and run for the first time
 
-The commands below are for a published checkout. For a candidate ZIP, skip the clone and use the [ZIP steps](#test-a-candidate-zip-in-wsl). Only the Fedora workflow has been exercised locally.
+Choose **one** system. Studio needs Python 3.11+ and Internet access for setup. It installs its own packages in `.profiler-venv`. No activation is needed. You can complete sections 2–5 without hardware, Ruby or STM32 software.
+
+The commands below are for a published checkout.  Fedora was exercised locally. Ubuntu and Windows Server 2022 passed CI. Other systems remain unverified.
 
 ### Ubuntu or Debian
 
@@ -82,60 +79,11 @@ py -3 profiler.py setup
 py -3 profiler.py examples
 ```
 
-Setup prints `Ready.` Studio prints its address, usually http://127.0.0.1:8765/. Use the printed link in your Windows browser. WSL is optional.
+Setup prints `Ready.` Studio prints its address, usually http://127.0.0.1:8765/. Open the printed URL in your browser.
 
-### Ubuntu on WSL2
+## 3. Open Studio again later
 
-**Windows PowerShell as administrator**, only if Ubuntu is missing. Follow [Microsoft’s WSL instructions](https://learn.microsoft.com/en-us/windows/wsl/install), restart if prompted, then open Ubuntu and create your Linux user.
-
-```powershell
-wsl --install -d Ubuntu-24.04
-```
-
-If Ubuntu is already installed, run `wsl -l -v` in PowerShell to check for version 2. Open **Ubuntu** from Start. Run `python3 --version` if Python is already installed. Ubuntu 22.04’s default Python is too old for this launcher.
-
-**Ubuntu terminal**, for a published checkout. Keep the project in your [Linux home directory](https://learn.microsoft.com/en-us/windows/wsl/filesystems) under `~`. This keeps the Python environment on Linux.
-
-```bash
-cd ~
-sudo apt update
-sudo apt install -y git python3 python3-venv python3-pip
-git clone https://github.com/Krishiv23/mrubyc-profiler.git
-cd mrubyc-profiler
-python3 profiler.py setup
-python3 profiler.py examples --no-browser
-```
-
-Setup prints `Ready.` Studio prints its address, usually http://127.0.0.1:8765/. Leave Ubuntu running. Paste the printed URL into Edge, Firefox or Chrome **on Windows**. [WSL normally forwards localhost](https://learn.microsoft.com/en-us/windows/wsl/networking). You do not need a Linux browser.
-
-### Test a candidate ZIP in WSL
-
-Use this route **instead of Git** before release. In the Ubuntu terminal, create a fresh folder and open it in Windows Explorer.
-
-```bash
-sudo apt update
-sudo apt install -y python3 python3-venv python3-pip
-mkdir ~/profiler-test
-cd ~/profiler-test
-explorer.exe .
-```
-
-Copy `mrubyc-profiler-0.2.0-candidate.zip` into that Explorer window. Leave it zipped. Return to Ubuntu and run the following.
-
-```bash
-cd ~/profiler-test
-python3 -m zipfile -e mrubyc-profiler-0.2.0-candidate.zip .
-cd mrubyc-profiler
-python3 profiler.py --version
-python3 profiler.py setup
-python3 profiler.py examples --no-browser
-```
-
-Expect `0.2.0`, then `Ready.` and a URL. Open that URL in Windows. For future launches use `cd ~/profiler-test/mrubyc-profiler` in place of the folder below.
-
-## C. Launch from a new terminal
-
-**Linux or Ubuntu on WSL2**
+**Linux terminal**
 
 ```bash
 cd ~/mrubyc-profiler
@@ -151,7 +99,7 @@ py -3 profiler.py studio
 
 Open the printed address and keep the terminal running. Press **Ctrl+C** there to stop Studio. Your imports persist. Closing the browser alone leaves the server running.
 
-## D. Hardware-free demo
+## 4. Explore the sample recordings
 
 The first-time commands already load two historical recordings. If the list is empty, stop Studio and run `python3 profiler.py examples --no-browser` or `py -3 profiler.py examples` from the project folder. Repeating the command reuses existing samples.
 
@@ -172,19 +120,19 @@ Select **five_task_run_01.txt** under **Sessions** and choose report 1. The four
 3. Click **Save comparison**, then **Download JSON** or **Download CSV**.
 4. For a report on one file, select it again. Open **Reports**, check the filename and click **Generate report**. Download **index.html** for a readable report, or choose Markdown, JSON or CSV. **Verify pinned inputs** checks the saved report against its inputs.
 
-## E. Import an existing UART recording
+## 5. Import an existing UART text file
 
-1. [Launch Studio](#c-launch-from-a-new-terminal). You can use an empty library.
+1. [Launch Studio](#3-open-studio-again-later). You can use an empty library.
 2. Choose **File → Import UART capture**. Keep **Legacy UART or Picocom text**, select `capture.txt` and click **Import**.
-3. If Studio runs in WSL and your browser runs on Windows, use the Windows file picker to select the file directly from Downloads or another Windows folder. No copying into Ubuntu or USB forwarding is needed.
+3. Select the file in the browser file picker.
 4. Pick the report occurrence. Inspect **Overview**, **Tasks**, **Opcodes**, **Memory** and **Scheduler**. Check **Validation** for missing or inconsistent fields.
 5. Repeat the import with a different recording. [Compare and export](#compare-and-export) using your two filenames. Reimporting identical bytes selects the saved file.
 
-## F. Profile the included Ruby programs
+## 6. Compile an included Ruby program
 
 Use **native Linux or Windows** for firmware and serial work. Keep CubeIDE and the compiler on the same system, using the same project folder.
 
-**Shortest route to the board:** The original five tasks are already compiled. For a fresh copy, skip to [Build and flash](#build-and-flash). To compile a single example yourself, follow the steps below.
+**Shortest route to the board:** The original five tasks are already compiled. For a fresh copy, skip to [Build and flash](#8-build-firmware-in-stm32cubeide). To compile a single example yourself, follow the steps below.
 
 ### Install mrbc on Linux
 
@@ -235,20 +183,9 @@ Expect **mruby 4.0.0** and **Selected** followed by the path to `custom_tasks.h`
 
 The arithmetic example sums 0 through 4,999. To run all five examples together, compile the directory with `python3 profiler.py compile workloads/examples` or `py -3 profiler.py compile workloads\examples`. The other tasks exercise branches, method calls, yielding and priority changes.
 
-### Build and flash
+## 7. Write and compile your own Ruby program
 
-1. Install [STM32CubeIDE](https://www.st.com/en/development-tools/stm32cubeide.html) and [STM32CubeProgrammer](https://www.st.com/en/development-tools/stm32cubeprog.html) from ST. Follow the vendor installers, including Linux USB rules where supplied. On Windows install the [ST-LINK driver](https://www.st.com/en/development-tools/stsw-link009.html) before connecting the board.
-2. Open CubeIDE with a workspace outside the project. Choose **File → Import → General → Existing Projects into Workspace**. Select the `firmware` folder. Leave **Copy projects into workspace** unchecked.
-3. Right-click the project and select **Build Configurations → Set Active → Release**. Keep the default legacy UART settings.
-4. Press **F5**, then **Project → Clean** and **Project → Build Project**. Repeat after every workload change. Check for **Verified reviewed workload inputs**, zero errors and a new `firmware/Release/firmware.elf`. For the arithmetic example, check the Release map for `custom_arithmetic`.
-5. Programming replaces the board’s existing application. Back it up and confirm you can restore it before proceeding. Connect your [NUCLEO-F401RE](https://www.st.com/en/evaluation-tools/nucleo-f401re.html) through its ST-LINK USB connector with a data cable.
-6. In CubeProgrammer select **ST-LINK**, **SWD**, then **Connect**. Confirm the target is STM32F401RE. Stop if the identity differs or protection prevents access.
-7. Open **Erasing & Programming**, select the new ELF, enable verification and choose **Start Programming**. Wait for successful verification and disconnect the programmer. Leave USB attached.
-8. [Start recording](#h-record-uart) before pressing RESET to capture a complete run. [Import the file](#e-import-an-existing-uart-recording) and look for **arithmetic** in **Tasks**.
-
-## G. Profile your own Ruby programs
-
-First [set up mrbc](#f-profile-the-included-ruby-programs). In a text editor, save this as **workloads/user/sensor.rb** inside the profiler folder. On Windows check that the filename does not end in `.txt`.
+First [set up mrbc](#6-compile-an-included-ruby-program). In a text editor, save this as **workloads/user/sensor.rb** inside the profiler folder. On Windows check that the filename does not end in `.txt`.
 
 ```ruby
 i = 0
@@ -276,9 +213,24 @@ For two tasks, save `Task.pass` in **workloads/user/worker.rb** and use the seco
 - All tasks share **30 KiB**. Each virtual machine has 110 register slots. Large arrays, deep recursion or unsupported Ruby features can fail even after compilation succeeds.
 - Make tasks finish so the report can print. Back up your files separately. Git ignores the user folder’s Ruby programs.
 
-After each change, compile again, [refresh, clean, build and flash](#build-and-flash), then [record UART](#h-record-uart). Choose **File → Import UART capture**, select the new file and click **Import**. Check **Tasks** for `sensor` and, if included, `worker`.
+After each change, compile again, [refresh, clean, build and flash](#8-build-firmware-in-stm32cubeide), then [record UART](#10-record-uart-output). Choose **File → Import UART capture**, select the new file and click **Import**. Check **Tasks** for `sensor` and, if included, `worker`.
 
-## H. Record UART
+## 8. Build firmware in STM32CubeIDE
+
+1. Install [STM32CubeIDE](https://www.st.com/en/development-tools/stm32cubeide.html) and [STM32CubeProgrammer](https://www.st.com/en/development-tools/stm32cubeprog.html) from ST. Follow the vendor installers, including Linux USB rules where supplied. On Windows install the [ST-LINK driver](https://www.st.com/en/development-tools/stsw-link009.html) before connecting the board.
+2. Open CubeIDE with a workspace outside the project. Choose **File → Import → General → Existing Projects into Workspace**. Select the `firmware` folder. Leave **Copy projects into workspace** unchecked.
+3. Right-click the project and select **Build Configurations → Set Active → Release**. Keep the default legacy UART settings.
+4. Press **F5**, then **Project → Clean** and **Project → Build Project**. Repeat after every workload change. Check for **Verified reviewed workload inputs**, zero errors and a new `firmware/Release/firmware.elf`. For the arithmetic example, check the Release map for `custom_arithmetic`.
+5. Programming replaces the board’s existing application. Back it up and confirm you can restore it before proceeding. Connect your [NUCLEO-F401RE](https://www.st.com/en/evaluation-tools/nucleo-f401re.html) through its ST-LINK USB connector with a data cable.
+6. In CubeProgrammer select **ST-LINK**, **SWD**, then **Connect**. Confirm the target is STM32F401RE. Stop if the identity differs or protection prevents access.
+7. Open **Erasing & Programming**, select the new ELF, enable verification and choose **Start Programming**. Wait for successful verification and disconnect the programmer. Leave USB attached.
+8. [Start recording](#10-record-uart-output) before pressing RESET to capture a complete run. [Import the file](#5-import-an-existing-uart-text-file) and look for **arithmetic** in **Tasks**.
+
+## 9. Flash the NUCLEO-F401RE
+
+Programming replaces the existing application. Back it up first. Install [STM32CubeProgrammer](https://www.st.com/en/development-tools/stm32cubeprog.html). Connect by ST-LINK and SWD, confirm STM32F401RE, choose the new Release ELF under Erasing & Programming, enable verification, program, and check success. Stop if identity or protection differs.
+
+## 10. Record UART output
 
 ### Built-in recorder
 
@@ -301,7 +253,7 @@ py -3 profiler.py capture --port COM3 --output capture.txt --preview
 
 3. Wait for **Listening**. Press the board’s **RESET** button once. The firmware may print immediately.
 4. Wait for **Total measured opcode cycles** and the final line of equals signs. Press **Ctrl+C**. Expect `1/1 framed legacy reports` for one complete run.
-5. Find `capture.txt` in the folder where you ran the command. [Import it into Studio](#e-import-an-existing-uart-recording). Use a new filename for the next recording. Existing files are never overwritten.
+5. Find `capture.txt` in the folder where you ran the command. [Import it into Studio](#5-import-an-existing-uart-text-file). Use a new filename for the next recording. Existing files are never overwritten.
 
 The preview leaves the recorded bytes unchanged. The recorder sends no commands. [Some drivers can briefly change DTR or RTS when opening a port](https://pyserial.readthedocs.io/en/latest/pyserial_api.html).
 
@@ -309,22 +261,26 @@ The preview leaves the recorded bytes unchanged. The recorder sends no commands.
 
 Use a serial terminal instead of the built-in recorder. Select the same port and settings. Start plain text logging to `capture.txt` without timestamps or formatting, press RESET, wait for the final separator and stop logging. Close the terminal before using another recorder.
 
-### Recording when Studio runs in WSL
+### Serial port on a different host
 
 **Record on Windows** with a serial terminal, or use the Windows commands above from a separate native Windows installation of the profiler. Save to Windows Downloads. In the Windows browser connected to Studio, select that file directly.
 
-Windows COM ports do not automatically appear as Linux serial devices. Recording inside WSL requires a separate [USB passthrough setup](https://learn.microsoft.com/en-us/windows/wsl/connect-usb). Importing a file needs none of that.
+Windows COM ports do not automatically appear as Linux serial devices. Record on the Windows host and import its text file if needed.
 
-## I. Troubleshooting
+## 11. Import and analyze your own results
+
+Ruby source → mrbc bytecode → firmware build → manual flash → UART file → Studio import → task and memory analysis → report export. See the measurement specification before drawing timing conclusions.
+
+## 12. Troubleshooting
 
 | Problem | What to do |
 |---|---|
-| Python missing or too old | Check `python3 --version` or `py -3 --version`. Use Python 3.11+. For a new WSL installation choose Ubuntu 24.04 or newer. |
+| Python missing or too old | Check `python3 --version` or `py -3 --version`. Use Python 3.11+. Use an OS release with Python 3.11+. |
 | profiler.py not found | Run `ls` on Linux or `dir` in CMD. Open the folder containing both profiler.py and README.md. An older GitHub checkout may lack the launcher. |
 | Setup failed | Check Internet access, pip and venv. Repeat your system’s install command and setup. Run `python3 profiler.py doctor --no-ports` or `py -3 profiler.py doctor --no-ports`. Optional tools can be absent. |
-| Browser cannot connect | Keep the terminal running. Use the printed HTTP address. In WSL try `localhost` with the same port in Windows. |
+| Browser cannot connect | Keep the terminal running. Use the printed HTTP address. Use the exact printed port. |
 | Port occupied | Studio picks another port. Read the new URL in the terminal. |
-| mrbc missing | Repeat the MRBC setting in section F. Check the executable reports mruby 4.0.0. |
+| mrbc missing | Repeat the MRBC setting in section 6. Check the executable reports mruby 4.0.0. |
 | Firmware build failed | Check that CubeIDE can run `python3` or `py -3`. Refresh, clean and rebuild. Check the first console error. Do not flash an old ELF. |
 | Serial permission denied | On Linux check `ls -l /dev/ttyACM0` for your actual device and `id` for your groups. Ask your administrator for access to the device’s group, then sign out and back in. |
 | Serial port busy | Close other serial monitors, including any open IDE console using that port. |
@@ -332,6 +288,6 @@ Windows COM ports do not automatically appear as Linux serial devices. Recording
 | Unsupported capture | Use a UTF-8 legacy UART log up to 16 MiB. For an experimental M2 frame choose **File → Import M2 capture**. |
 | Comparison unavailable | Check **Validation**. Select two distinct, complete, valid UART reports. Duplicate occurrences and partial reports cannot establish a comparison. |
 
-### Advanced use
+## 13. Advanced usage
 
 Normal recordings use legacy UART. Experimental SUMMARY/M2 uses a separate request protocol. Linux benchmark campaigns use synthetic clocks. See the [measurement specification](MEASUREMENT_SPECIFICATION.md) for interpretation and comparison limits.
