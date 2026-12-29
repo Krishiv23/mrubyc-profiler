@@ -19,7 +19,6 @@ The commands below are for a published checkout.  Fedora was exercised locally. 
 Use the Linux terminal on Ubuntu 24.04+ or Debian 12+. Install Git, Python, [venv](https://packages.ubuntu.com/noble/python3-venv) and pip.
 
 ```bash
-cd ~
 sudo apt update
 sudo apt install -y git python3 python3-venv python3-pip
 git clone https://github.com/Krishiv23/mrubyc-profiler.git
@@ -27,8 +26,6 @@ cd mrubyc-profiler
 python3 profiler.py setup
 python3 profiler.py examples --no-browser
 ```
-
-Setup prints `Ready.` Studio prints its address, usually http://127.0.0.1:8765/. Open the printed link in your browser.
 
 ### Fedora
 
@@ -43,8 +40,6 @@ python3 profiler.py setup
 python3 profiler.py examples
 ```
 
-Setup prints `Ready.` Studio prints its address, usually http://127.0.0.1:8765/. If the browser stays closed, open the printed link.
-
 ### Arch Linux
 
 Use the Arch terminal. The command updates the system and installs Git, Python and [pip](https://archlinux.org/packages/extra/any/python-pip/).
@@ -57,8 +52,6 @@ cd mrubyc-profiler
 python3 profiler.py setup
 python3 profiler.py examples
 ```
-
-Setup prints `Ready.` Studio prints its address, usually http://127.0.0.1:8765/. Open that link if needed.
 
 ### Windows CMD
 
@@ -79,7 +72,7 @@ py -3 profiler.py setup
 py -3 profiler.py examples
 ```
 
-Setup prints `Ready.` Studio prints its address, usually http://127.0.0.1:8765/. Open the printed URL in your browser.
+On each system, setup prints `Ready.` Studio prints a URL in the terminal. Open that URL in your browser. Keep the terminal running while you use Studio.
 
 ## 3. Open Studio again later
 
@@ -213,7 +206,7 @@ For two tasks, save `Task.pass` in **workloads/user/worker.rb** and use the seco
 - All tasks share **30 KiB**. Each virtual machine has 110 register slots. Large arrays, deep recursion or unsupported Ruby features can fail even after compilation succeeds.
 - Make tasks finish so the report can print. Back up your files separately. Git ignores the user folder’s Ruby programs.
 
-After each change, compile again, [refresh, clean, build and flash](#8-build-firmware-in-stm32cubeide), then [record UART](#10-record-uart-output). Choose **File → Import UART capture**, select the new file and click **Import**. Check **Tasks** for `sensor` and, if included, `worker`.
+After each change, compile again, [refresh, clean, build and flash](#8-build-firmware-in-stm32cubeide), then [record UART](#9-record-uart-output). Choose **File → Import UART capture**, select the new file and click **Import**. Check **Tasks** for `sensor` and, if included, `worker`.
 
 ## 8. Build firmware in STM32CubeIDE
 
@@ -224,13 +217,9 @@ After each change, compile again, [refresh, clean, build and flash](#8-build-fir
 5. Programming replaces the board’s existing application. Back it up and confirm you can restore it before proceeding. Connect your [NUCLEO-F401RE](https://www.st.com/en/evaluation-tools/nucleo-f401re.html) through its ST-LINK USB connector with a data cable.
 6. In CubeProgrammer select **ST-LINK**, **SWD**, then **Connect**. Confirm the target is STM32F401RE. Stop if the identity differs or protection prevents access.
 7. Open **Erasing & Programming**, select the new ELF, enable verification and choose **Start Programming**. Wait for successful verification and disconnect the programmer. Leave USB attached.
-8. [Start recording](#10-record-uart-output) before pressing RESET to capture a complete run. [Import the file](#5-import-an-existing-uart-text-file) and look for **arithmetic** in **Tasks**.
+8. [Start recording](#9-record-uart-output) before pressing RESET to capture a complete run. [Import the file](#5-import-an-existing-uart-text-file) and look for **arithmetic** in **Tasks**.
 
-## 9. Flash the NUCLEO-F401RE
-
-Programming replaces the existing application. Back it up first. Install [STM32CubeProgrammer](https://www.st.com/en/development-tools/stm32cubeprog.html). Connect by ST-LINK and SWD, confirm STM32F401RE, choose the new Release ELF under Erasing & Programming, enable verification, program, and check success. Stop if identity or protection differs.
-
-## 10. Record UART output
+## 9. Record UART output
 
 ### Built-in recorder
 
@@ -261,17 +250,11 @@ The preview leaves the recorded bytes unchanged. The recorder sends no commands.
 
 Use a serial terminal instead of the built-in recorder. Select the same port and settings. Start plain text logging to `capture.txt` without timestamps or formatting, press RESET, wait for the final separator and stop logging. Close the terminal before using another recorder.
 
-### Serial port on a different host
-
-**Record on Windows** with a serial terminal, or use the Windows commands above from a separate native Windows installation of the profiler. Save to Windows Downloads. In the Windows browser connected to Studio, select that file directly.
-
-Windows COM ports do not automatically appear as Linux serial devices. Record on the Windows host and import its text file if needed.
-
-## 11. Import and analyze your own results
+## 10. Import and analyze your own results
 
 Ruby source → mrbc bytecode → firmware build → manual flash → UART file → Studio import → task and memory analysis → report export. See the measurement specification before drawing timing conclusions.
 
-## 12. Troubleshooting
+## 11. Troubleshooting
 
 | Problem | What to do |
 |---|---|
@@ -288,6 +271,6 @@ Ruby source → mrbc bytecode → firmware build → manual flash → UART file 
 | Unsupported capture | Use a UTF-8 legacy UART log up to 16 MiB. For an experimental M2 frame choose **File → Import M2 capture**. |
 | Comparison unavailable | Check **Validation**. Select two distinct, complete, valid UART reports. Duplicate occurrences and partial reports cannot establish a comparison. |
 
-## 13. Advanced usage
+## 12. Advanced usage
 
 Normal recordings use legacy UART. Experimental SUMMARY/M2 uses a separate request protocol. Linux benchmark campaigns use synthetic clocks. See the [measurement specification](MEASUREMENT_SPECIFICATION.md) for interpretation and comparison limits.

@@ -29,24 +29,23 @@ Use the Ubuntu / Debian commands below. Other systems are covered in [HOW_TO_RUN
 
 ### Ubuntu 24.04+ / Debian 12+
 
-Run in the Linux terminal. Open the printed URL if the browser does not open.
+Run these commands in the Ubuntu or Debian terminal:
 
 ```bash
-cd ~
 sudo apt update
 sudo apt install -y git python3 python3-venv python3-pip
 git clone https://github.com/Krishiv23/mrubyc-profiler.git
 cd mrubyc-profiler
 python3 profiler.py setup
-python3 profiler.py examples
+python3 profiler.py examples --no-browser
 ```
 
-Keep the terminal open. Studio normally uses http://127.0.0.1:8765/. Follow the URL it prints. Select **five_task_run_01.txt → Tasks**. Stop with **Ctrl+C**.
+Keep the terminal open and use your browser to open the URL printed there. Select **five_task_run_01.txt → Tasks**. Stop with **Ctrl+C**.
 
 ## Profile your own Ruby code
 
 1. [Build an example](HOW_TO_RUN.md#6-compile-an-included-ruby-program) or [add your own Ruby files](HOW_TO_RUN.md#7-write-and-compile-your-own-ruby-program).
-2. Program the board, start [recording UART](HOW_TO_RUN.md#10-record-uart-output), then reset the board.
+2. Program the board, start [recording UART](HOW_TO_RUN.md#9-record-uart-output), then reset the board.
 3. Choose **File → Import UART capture** in Studio. Open **Compare** for two recordings or **Reports** for one.
 
 ## Repository structure
