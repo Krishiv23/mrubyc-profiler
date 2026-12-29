@@ -12,7 +12,7 @@ See where an embedded Ruby program spends its time and how it uses memory. Profi
 
 ## Platforms and hardware
 
-**v0.2.0 candidate** · Tested locally on Fedora 45 with Python 3.15. Ubuntu, Debian, Arch, Ubuntu on WSL2 and native Windows 10/11 are intended targets. Their instructions have been reviewed but not run locally. Python 3.11 or newer is required.
+**v0.2.0 candidate** · Tested locally on Fedora 45 with Python 3.15. Ubuntu, Debian, Arch and native Windows 10/11 are intended targets. Their instructions have been reviewed but not run locally. Python 3.11 or newer is required.
 
 The firmware targets the NUCLEO-F401RE with STM32F401RE, onboard ST-LINK and 115200 8N1 UART. The firmware was cross-built on Linux. Recording was tested with simulated devices.
 
@@ -20,7 +20,7 @@ The firmware targets the NUCLEO-F401RE with STM32F401RE, onboard ST-LINK and 115
 
 Choose one block. **Testing an unpublished ZIP?** Use the [WSL ZIP instructions](HOW_TO_RUN.md#test-a-candidate-zip-in-wsl) instead of cloning.
 
-### Ubuntu 24.04+ or Debian 12+, including Ubuntu on WSL2
+### Ubuntu 24.04+ or Debian 12+
 
 Run in the Linux terminal. Open the printed URL yourself, using your Windows browser for WSL.
 
