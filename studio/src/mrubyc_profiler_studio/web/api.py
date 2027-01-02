@@ -78,7 +78,7 @@ async def ingest(kind: str, request: Request, filename: str):
         raise HTTPException(415, "Expected application/octet-stream")
     if kind not in service.KINDS:
         raise HTTPException(404, "Unsupported capture format")
-    limit = {"uart": service.MAX_UPLOAD, "m2": 37200, "session": 65536, "report": 2 * 1024 * 1024, "package": service.MAX_UPLOAD}[kind]
+    limit = {"observation": 4194304, "uart": service.MAX_UPLOAD, "m2": 37200, "session": 65536, "report": 2 * 1024 * 1024, "package": service.MAX_UPLOAD}[kind]
     raw = await upload(request, limit)
     return await run_in_threadpool(invoke, service.ingest, kind, raw, filename)
 

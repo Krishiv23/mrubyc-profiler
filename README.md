@@ -8,6 +8,9 @@ See where an embedded Ruby program spends its time and how it uses memory. Profi
 
 - Inspect task timings, opcode counts, memory use and scheduler activity.
 - Compare recordings and download tables or a standalone HTML report.
+- Find expensive Ruby methods and lines in **Hotspots**. Select a function to see its contributing lines.
+- Inspect dispatch, yield, sleep, wake and completion in **Timeline**.
+- Compare linked Flash and RAM against OFF in **Overhead**, with separate matched execution trials.
 - Compile your own Ruby tasks and record UART from the command line.
 
 ## Supported platforms
@@ -41,6 +44,8 @@ python3 profiler.py examples --no-browser
 ```
 
 Keep the terminal open and use your browser to open the URL printed there. Select **five_task_run_01.txt → Tasks**. Stop with **Ctrl+C**.
+
+Run `python3 profiler.py demo --no-browser` (Windows CMD `py -3 profiler.py demo --no-browser`) to [explore the new views](HOW_TO_RUN.md#13-hotspots-timeline-and-overhead). The demo uses real host interpreter runs with synthetic ticks and a separate STM32 linked-image comparison. Linux host tests, Chromium checks and STM32 cross-builds have been performed. Board timing, interrupt impact and complete working set remain unqualified.
 
 ## Profile your own Ruby code
 

@@ -6,6 +6,9 @@
 #define PROFILE_LEGACY (-1)
 #define PROFILE_OFF 0
 #define PROFILE_SUMMARY 1
+#define PROFILE_HOTSPOT 2
+#define PROFILE_TRACE 3
+#define OBS_ENABLED (MRBC_PROFILE_MODE == PROFILE_HOTSPOT || MRBC_PROFILE_MODE == PROFILE_TRACE)
 #define PROFILE_WINDOW   1u
 #define PROFILE_VM       2u
 #define PROFILE_STATE    4u
@@ -24,11 +27,11 @@
 #define MRBC_PROFILE_MODE PROFILE_LEGACY
 #else
 /* Also check C constant expressions. An unknown token must not become OFF. */
-#if MRBC_PROFILE_MODE != PROFILE_OFF && MRBC_PROFILE_MODE != PROFILE_SUMMARY
+#if MRBC_PROFILE_MODE != PROFILE_OFF && MRBC_PROFILE_MODE != PROFILE_SUMMARY && !OBS_ENABLED
 #error "unsupported profile mode"
 #endif
 typedef char profile_mode_check[(MRBC_PROFILE_MODE == PROFILE_OFF ||
-                               MRBC_PROFILE_MODE == PROFILE_SUMMARY) ? 1 : -1];
+                               MRBC_PROFILE_MODE == PROFILE_SUMMARY || OBS_ENABLED) ? 1 : -1];
 #if defined(MRBC_USE_ALLOC_PROF) || MRBC_ENABLE_OPCODE_COUNTING || MRBC_ENABLE_OPCODE_CYCLE_PROFILING || \
     MRBC_ENABLE_TASK_PROFILING || MRBC_ENABLE_SCHEDULER_PROFILING || \
     MRBC_ENABLE_ALLOC_EVENT_PROFILING || MRBC_ENABLE_MEMORY_REPORT || \
@@ -55,6 +58,9 @@ typedef char profile_mask_check[PROFILE_VALID(MRBC_PROFILE_MASK) ? 1 : -1];
 typedef char profile_mask_check[(MRBC_PROFILE_MASK == 0) ? 1 : -1];
 #endif
 
+#if OBS_ENABLED && !defined(OBS_ID) && !defined(MRBC_OBS_RECIPE)
+#error "unsupported profile without observation identity"
+#endif
 #define PROFILE_ENABLED (MRBC_PROFILE_MODE == PROFILE_SUMMARY)
 #define PROFILE_HAS(cap) (MRBC_PROFILE_MASK & (cap))
 #define PROFILE_SLOTS 8

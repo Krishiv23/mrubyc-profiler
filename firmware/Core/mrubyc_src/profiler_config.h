@@ -17,6 +17,13 @@
  * Defaults preserve full-profiler behavior.
  */
 
+#if __has_include("../mrubyc/custom_tasks.h")
+#include <stdint.h>
+#define PROFILER_OPTIONS
+#include "../mrubyc/custom_tasks.h"
+#undef PROFILER_OPTIONS
+#endif
+
 /* Opcode instrumentation */
 #ifndef MRBC_ENABLE_OPCODE_COUNTING
 #define MRBC_ENABLE_OPCODE_COUNTING 1

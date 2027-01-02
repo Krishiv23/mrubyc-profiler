@@ -116,7 +116,7 @@ Select **five_task_run_01.txt** under **Sessions** and choose report 1. The four
 ## 5. Import an existing UART text file
 
 1. [Launch Studio](#3-open-studio-again-later). You can use an empty library.
-2. Choose **File → Import UART capture**. Keep **Legacy UART or Picocom text**, select `capture.txt` and click **Import**.
+2. Choose **File → Import UART capture**. Keep **UART or Picocom text**, select `capture.txt` and click **Import**.
 3. Select the file in the browser file picker.
 4. Pick the report occurrence. Inspect **Overview**, **Tasks**, **Opcodes**, **Memory** and **Scheduler**. Check **Validation** for missing or inconsistent fields.
 5. Repeat the import with a different recording. [Compare and export](#compare-and-export) using your two filenames. Reimporting identical bytes selects the saved file.
@@ -212,7 +212,7 @@ After each change, compile again, [refresh, clean, build and flash](#8-build-fir
 
 1. Install [STM32CubeIDE](https://www.st.com/en/development-tools/stm32cubeide.html) and [STM32CubeProgrammer](https://www.st.com/en/development-tools/stm32cubeprog.html) from ST. Follow the vendor installers, including Linux USB rules where supplied. On Windows install the [ST-LINK driver](https://www.st.com/en/development-tools/stsw-link009.html) before connecting the board.
 2. Open CubeIDE with a workspace outside the project. Choose **File → Import → General → Existing Projects into Workspace**. Select the `firmware` folder. Leave **Copy projects into workspace** unchecked.
-3. Right-click the project and select **Build Configurations → Set Active → Release**. Keep the default legacy UART settings.
+3. Right-click the project and select **Build Configurations → Set Active → Release**. Use the configuration selected by the compiler command. With no mode selected the default is legacy UART.
 4. Press **F5**, then **Project → Clean** and **Project → Build Project**. Repeat after every workload change. Check for **Verified reviewed workload inputs**, zero errors and a new `firmware/Release/firmware.elf`. For the arithmetic example, check the Release map for `custom_arithmetic`.
 5. Programming replaces the board’s existing application. Back it up and confirm you can restore it before proceeding. Connect your [NUCLEO-F401RE](https://www.st.com/en/evaluation-tools/nucleo-f401re.html) through its ST-LINK USB connector with a data cable.
 6. In CubeProgrammer select **ST-LINK**, **SWD**, then **Connect**. Confirm the target is STM32F401RE. Stop if the identity differs or protection prevents access.
@@ -274,3 +274,125 @@ Ruby source → mrbc bytecode → firmware build → manual flash → UART file 
 ## 12. Advanced usage
 
 Normal recordings use legacy UART. Experimental SUMMARY/M2 uses a separate request protocol. Linux benchmark campaigns use synthetic clocks. See the [measurement specification](MEASUREMENT_SPECIFICATION.md) for interpretation and comparison limits.
+
+## 13. Hotspots, timeline and overhead
+
+Run from the repository root after setup. For just the original two recordings use `python3 profiler.py examples --no-browser` or `py -3 profiler.py examples --no-browser`. For both historical recordings and the new examples use one of these commands.
+
+**Linux**
+
+```bash
+python3 profiler.py demo --no-browser
+```
+
+**Windows CMD**
+
+```cmd
+py -3 profiler.py demo --no-browser
+```
+
+Open the printed URL. The demo uses a separate store by default. Choose a file in Sessions.
+
+- **native-hotspot.obs** opens Hotspots. Click **odd_value** to inspect its lines, then **Functions** to return. Filter by task or file and reverse the sample sort.
+- **native-timeline.obs** opens Timeline. Select 8×, scroll horizontally, then click a span or table row. Blue spans show VM execution and amber spans show blocking. The demo clock advances artificially as the host interpreter executes. Its sample shares and milliseconds are for testing the views only.
+- **linked-overhead.obs** opens Overhead. Compare Flash and static RAM with OFF. This file contains real build sizes and no target execution observations.
+
+**Export JSON** downloads the complete inspection including any supplied source. **CSV** exports the underlying sample groups, events or image rows. Use **File → Download selected raw import** for the input bytes. Treat source-bearing packages and exports as private.
+
+### Build and import an observation
+
+Set MRBC as in section 6. Use `workloads/observe` for arithmetic, nested methods, allocation, shared scheduling, yields and a short sleep. Replace it with your own file or directory as in section 7. The two tasks check results of 16,000,000 and 500,500. One compilation selects one mode. Use fresh output names and keep each map with its recording.
+
+**Linux**
+
+```bash
+python3 profiler.py compile workloads/observe --mode hotspot --interval 1 --capacity 512 --map hot.map.json
+```
+
+**Windows CMD**
+
+```cmd
+py -3 profiler.py compile workloads\observe --mode hotspot --interval 1 --capacity 512 --map hot.map.json
+```
+
+Refresh, clean and build Release as in section 8. Check the map digest printed at prebuild. Programming and reset require separate board authorization and verified recovery. For an authorized run, disconnect the debugger, start the recorder, reset manually and stop with Ctrl+C after the final END1 line. Keep raw bytes unchanged.
+
+**Linux**
+
+```bash
+python3 profiler.py capture --port /dev/ttyACM0 --output hot.txt --preview
+python3 profiler.py annotate hot.txt hot.map.json --source workloads/observe --output hot.obs
+python3 profiler.py studio --no-browser
+```
+
+**Windows CMD**
+
+```cmd
+py -3 profiler.py capture --port COM3 --output hot.txt --preview
+py -3 profiler.py annotate hot.txt hot.map.json --source workloads\observe --output hot.obs
+py -3 profiler.py studio --no-browser
+```
+
+Click **Import → Hotspots, timeline or overhead (.obs)** and select `hot.obs`. Omit `--source` to include only the map. Raw `hot.txt` alone shows coverage without source attribution. A source digest mismatch requires the original source bytes. Studio never follows paths in a capture.
+
+For Timeline choose the next command, repeat the same clean build and authorized recording procedure, then import `trace.txt` directly. To include filenames run the annotation command after capture.
+
+```bash
+python3 profiler.py compile workloads/observe --mode trace --capacity 512 --map trace.map.json
+# After a separate build and authorized programming
+python3 profiler.py capture --port /dev/ttyACM0 --output trace.txt --preview
+python3 profiler.py annotate trace.txt trace.map.json --output trace.obs
+```
+
+```cmd
+py -3 profiler.py compile workloads\observe --mode trace --capacity 512 --map trace.map.json
+REM After a separate build and authorized programming
+py -3 profiler.py capture --port COM3 --output trace.txt --preview
+py -3 profiler.py annotate trace.txt trace.map.json --output trace.obs
+```
+
+Use `--mode off` for an uninstrumented custom workload with no report. Omit the mode for legacy diagnostics. Use `compile --restore` to return to the reviewed five tasks. SUMMARY uses the controlled request protocol below.
+
+### Matched builds and physical qualification
+
+The isolated collector requires Linux, STM32CubeIDE 2.2.0 at the path in `firmware_provenance.py` and its bundled tools. Use a new output directory. Preserve any custom registry and map before restoring defaults. Run from the repository root.
+
+```bash
+python3 profiler.py compile --restore
+OUT=$(mktemp -d)
+echo "$OUT"
+for m in OFF SUMMARY HOTSPOT TRACE DIAGNOSTIC; do
+  python3 firmware_provenance.py capture "$OUT/$m" --profile "$m" || break
+done
+python3 profiler.py overhead "$OUT/OFF" "$OUT/SUMMARY" "$OUT/HOTSPOT" "$OUT/TRACE" "$OUT/DIAGNOSTIC" --output "$OUT/sizes.obs"
+for m in OFF SUMMARY HOTSPOT TRACE; do
+  python3 firmware_provenance.py capture "$OUT/$m-pair" --profile "$m" --experiment pair || break
+done
+for m in HOTSPOT TRACE; do
+  python3 firmware_provenance.py capture "$OUT/$m-probes" --profile "$m" --experiment probes || break
+done
+```
+
+Import `sizes.obs` on Linux or Windows. For example, after copying the file to Windows run `py -3 profiler.py studio --no-browser` and choose **Import**. Controlled HOTSPOT builds identify the build recipe and are for overhead trials. Use the custom workflow for source maps. DIAGNOSTIC has a static comparison only.
+
+**Physical steps only after separate approval.** Independently verify backup and recovery, board identity, clock, sleep, no debugger, DWT availability, service continuity and a true increment bound covering the entire lease. Review functional outputs, reset and interrupt conditions independently. Keep logs, board identifiers and flash images private. Schedule OFF, enabled, enabled, OFF in repeated blocks for each enabled mode. Keep failed slots, use a fresh reservation for each attempt and retain replacement history.
+
+1. Set `IMAGE` to the current PAIR directory. Verify and program its `firmware.elf` using section 8. Disconnect the debugger. Retain `program.log` and write the reviewed service argument to `basis.txt`. Prepare `record.json` with `board` equal to `NUCLEO-F401RE`, `elf`, `log_sha256`, `basis_sha256` as lowercase SHA-256 of the respective files, `program_verify` equal to `PASS`, `service` equal to `B`, boolean `reviewed`, integer `max_true_increments` below 2³², `origin` equal to `physical` and one-based `slot`. Supply only observations and assurances actually established.
+2. Reserve and record. The recorder waits for the exact BUILD banner. Perform the authorized manual reset when it says it is waiting. It sends the reserved command once. A failure consumes that attempt.
+
+```bash
+IMAGE="$OUT/OFF-pair"
+python3 firmware_provenance.py verify "$IMAGE" --installed --source firmware
+mkdir -p "$OUT/ledger"
+RUN=$(python3 profile_capture.py reserve "$IMAGE" "$OUT/ledger" record.json --log program.log --basis basis.txt --service B)
+.profiler-venv/bin/python profile_capture.py record "$IMAGE" "$RUN" /dev/ttyACM0 --log program.log --basis basis.txt
+echo "$RUN"
+```
+
+3. After independent functional review, place `review.json` in the token directory with exactly `functional_check` equal to `PASS`, `session` equal to the token and `raw_sha256` equal to the SHA-256 of `attempt.raw`. Make `slots.json` a JSON array of absolute token directory paths in scheduled order. Use null for missing attempts. After a complete block, for example, run
+
+```bash
+python3 profiler.py overhead "$OUT/OFF-pair" "$OUT/HOTSPOT-pair" --attempts slots.json --output "$OUT/timing.obs"
+```
+
+4. Inspect **Overhead** and every exclusion. Repeat for SUMMARY and TRACE. For hook diagnostics repeat the reservation and capture procedure separately with `IMAGE="$OUT/HOTSPOT-probes"` or `IMAGE="$OUT/TRACE-probes"`. Review SITE and OUTPUT in `receipt.json` and all review flags. Keep these runs out of PAIR statistics. Independently measure stack and allocator peaks, IRQ service, observer cost and UART drain before drawing qualification conclusions.

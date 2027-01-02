@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline Stage 2 sidecar and one-attempt importer. No device access.
+"""Offline sidecar and one-attempt importer. Only explicit record opens UART.
 
 One reservation per reset. The locally reviewed programming log and gap
 assurance have to precede issue of the host command. The command is a file.
@@ -45,10 +45,13 @@ def describe(bundle, mask=None, service="U"):
     require(obs["target"] == "STM32F401xE" and not c["vm_wrapper"], "unsupported target")
     mask = spec["mask"] if mask is None else mask
     compiled, effective = _caps(spec["mask"]), _caps(mask)
-    Config(spec["name"], frozenset(compiled), frozenset(effective))
+    if spec["name"] in ("HOTSPOT", "TRACE"):
+        require(spec["experiment"] in ("pair","probes") and mask == 0, "observation PAIR required")
+    else:
+        Config(spec["name"], frozenset(compiled), frozenset(effective))
     require(service in ("B", "U", "E"), "unknown timing policy")
     experiment = spec["experiment"]
-    require(experiment != "pair" or (service=="B" and mask==spec["mask"]), "unmatched trial")
+    require(experiment not in ("pair","probes") or (service=="B" and mask==spec["mask"]), "unmatched trial")
     require(experiment != "qualification" or mask==127, "full diagnostic required")
     # The additional edge stimulus lives only in two temporary source copies.
     # It changes both the wire suffix and which comparisons are meaningful.
@@ -141,7 +144,16 @@ def split(raw, info):
                 "unexpected workload mapping")
         # Recheck compact storage and typed semantic limits with the accepted reader.
         loads(json.dumps(session,separators=(",",":")).encode())
+    if plan["mode"] in ("HOTSPOT","TRACE"):
+        from profile_observe import parse
+        frame, marker, rest = body.partition(b"\nPAIR ")
+        require(marker, "missing PAIR")
+        obs = parse(frame+b"\n")
+        require(obs["mode"] == plan["mode"][0] and obs["tasks"] == 5 and
+                obs["token"] == info["recipe"][1:] and obs["complete"], "invalid observation coverage")
+        body = b"PAIR " + rest
     keys = {"none": (), "pair": ("PAIR",), "qualification": QUAL, "latency": IRQ}
+    keys["probes"] = ("PAIR","SITE","OUTPUT")
     extra = _extra(body,keys[info["experiment"]],sid)
     origin = "synthetic" if plan.get("extensions",{}).get("origin")=="synthetic" else "unverified"
     return session, dict(origin=origin, raw_sha256=fp.digest(raw),
@@ -185,6 +197,13 @@ def observations(session, extra, info, record):
         check(code==0 and status==1 and 0<cost<=record["max_true_increments"],"pair result")
         if session:
             check(span is not None and cost<=span, "bracket outside session")
+    if "SITE" in extra:
+        count, low, high = extra["SITE"]
+        prep, encode, transmit = extra["OUTPUT"]
+        check(0 < count < 0xffffffff and 0 < low <= high <= extra["PAIR"][0], "site probe")
+        check(min(prep,encode,transmit) > 0 and
+              prep + encode + transmit + extra["PAIR"][0] <= record["max_true_increments"],
+              "probe window above reviewed bound")
     if "IRQCFG" in extra:
         period,end,errors=extra["IRQCFG"]
         base,delayed,held=extra["IRQTEST"]
@@ -316,12 +335,54 @@ def offline_receipt(path, ref, method, head, raw):
     return receipt
 
 
+def record_uart(bundle, path, log, basis, port):
+    """One previously reserved request, no programming, reset or retry."""
+    import serial
+    require(re.fullmatch("[0-9a-f]{32}",path.name) and int(path.name,16), "invalid session")
+    info = describe(bundle,service="B")
+    require(info["experiment"] in ("pair","probes"), "expected bounded experiment")
+    info["expected"]["session"] = path.name
+    require(json.loads((path/"plan.json").read_bytes(),object_pairs_hook=unique) == info, "wrong plan")
+    record = json.loads((path/"record.json").read_bytes(),object_pairs_hook=unique)
+    _check_record(info,record,log,basis)
+    command = f'{path.name}{info["mask"]:04x}B\n'.encode()
+    require(command == (path/"request").read_bytes() and not (path/"attempt.raw").exists(),
+            "missing, changed or used reservation")
+    banner = ("BUILD "+info["recipe"]+"\n").encode()
+    for name, content in (("program.log",log),("basis.txt",basis)):
+        with (path/name).open("xb") as dst:
+            dst.write(content)
+    with (path/"serial.raw").open("xb") as raw:
+        link = serial.Serial(port=None,baudrate=115200,timeout=15,write_timeout=2)
+        link.port = port
+        link.dtr = link.rts = False
+        try:
+            link.open()
+            print("Waiting for reserved BUILD banner",flush=True)
+            data = link.read(len(banner))
+            raw.write(data)
+            raw.flush()
+            require(data == banner, "unexpected BUILD banner")
+            require(link.write(command) == len(command), "incomplete request")
+            link.timeout = 60
+            while raw.tell() <= 37200:
+                chunk = link.read(min(4096,link.in_waiting or 1))
+                if not chunk:
+                    break
+                raw.write(chunk)
+                raw.flush()
+                link.timeout = 2
+        finally:
+            link.close()
+    return ingest(bundle,path,(path/"serial.raw").read_bytes(),log,basis)
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("action",choices=("reserve","ingest"))
+    p.add_argument("action",choices=("reserve","ingest","record"))
     p.add_argument("bundle",type=Path)
     p.add_argument("directory",type=Path,help="existing ledger for reserve, its token subdirectory for ingest")
-    p.add_argument("input",type=Path,help="verified programming record for reserve, separate raw file for ingest")
+    p.add_argument("input",help="programming record for reserve, raw file for ingest or UART port for record")
     p.add_argument("--log",type=Path,required=True,help="program verification log")
     p.add_argument("--basis",type=Path,help="reviewed service evidence, mandatory for B and E")
     p.add_argument("--service",choices=("U","B","E"),default="U")
@@ -329,11 +390,13 @@ def main():
     a=p.parse_args()
     log=a.log.read_bytes()
     basis=a.basis.read_bytes() if a.basis else None
-    if a.action=="reserve":
-        print(reserve(a.bundle,a.directory,json.loads(a.input.read_bytes(),object_pairs_hook=unique),
+    if a.action=="record":
+        print(record_uart(a.bundle,a.directory,log,basis,a.input))
+    elif a.action=="reserve":
+        print(reserve(a.bundle,a.directory,json.loads(Path(a.input).read_bytes(),object_pairs_hook=unique),
                       log,basis,a.mask,a.service))
     else:
-        print(ingest(a.bundle,a.directory,a.input.read_bytes(),log,basis))
+        print(ingest(a.bundle,a.directory,Path(a.input).read_bytes(),log,basis))
 
 
 if __name__=="__main__":

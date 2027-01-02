@@ -1169,3 +1169,29 @@ button {
 .task-layout .studio-form > * { min-width: 0; max-width: 100%; }
 .report-preview summary { cursor: pointer; padding: 4px; border-top: 1px solid #ccc; }
 .explorer-page { display: contents; }
+
+/* Observation modules */
+.module-tab { padding-inline: 8px; }
+.obs-controls { display:flex; gap:4px; align-items:center; flex-wrap:wrap; margin-bottom:5px; }
+.obs-note { padding:6px 3px; line-height:1.45; }
+.obs-split { display:grid; grid-template-columns:minmax(490px, 55%) minmax(240px,1fr); gap:6px; }
+.obs-split .studio-table td { vertical-align:middle; }
+.obs-bar { width:85px; accent-color:#517fb0; }
+.obs-source { margin:0; font:12px/18px monospace; overflow:auto; max-height:48vh; background:white; }
+.obs-source span { display:block; min-width:max-content; }
+.obs-hit { background:#e7f1fb; }
+.obs-selected { background:var(--selected) !important; outline:1px solid var(--selected-border); outline-offset:-1px; }
+.obs-scroll { overflow-x:auto; border:1px solid var(--line); padding:4px 0; background:white; }
+.obs-graph { padding:0 52px 0 34px; min-width:600px; }
+.obs-lane,.obs-axis { position:relative; height:44px; border-bottom:1px solid var(--line); }
+.obs-axis { height:22px; }
+.obs-axis span { position:absolute; transform:translateX(-50%); white-space:nowrap; font-size:10px; }
+.obs-lane strong { position:absolute; left:-30px; top:13px; }
+.obs-lane button { position:absolute; min-width:2px; border:0; padding:0; cursor:pointer; }
+.obs-lane .execution { top:6px; height:17px; background:#507fb0; border-right:1px solid white; }
+.obs-lane .waiting { top:27px; height:10px; background:#d29844; }
+.obs-marker { top:23px; background:transparent; transform:translateX(-50%); color:#28466b; }
+.obs-lane button:hover { outline:1px solid #164472; }
+.obs-scroll ~ section .studio-table-scroll { position:relative; max-height:36vh; }
+@media (max-width:1050px) { .module-tab {padding-inline:5px;} .obs-split {grid-template-columns:minmax(425px,59%) minmax(210px,1fr);} }
+.obs-lane .obs-end { top:1px; font-weight:bold; color:#18374b; background:white; }

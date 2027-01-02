@@ -2,7 +2,7 @@
 #ifndef MRBC_PROFILE_EXPERIMENT_H
 #define MRBC_PROFILE_EXPERIMENT_H
 #include "profile_config.h"
-#if defined(MRBC_EXPERIMENT_PAIR) || defined(MRBC_EXPERIMENT_QUALIFICATION)
+#if OBS_ENABLED || defined(MRBC_EXPERIMENT_PAIR) || defined(MRBC_EXPERIMENT_QUALIFICATION)
 #include "profile_clock.h"
 #include <stddef.h>
 bool profile_port_acquire(void);

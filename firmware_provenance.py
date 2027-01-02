@@ -323,13 +323,18 @@ def check_reference(reference, mode, config, rows):
                     and ("-DNDEBUG" in row) == prod, "reference compiler mismatch")
 
 
+MODES = ("OFF", "SUMMARY", "HOTSPOT", "TRACE", "DIAGNOSTIC")
+
+
 def profile_recipe(name, mask, policy_name, experiment):
-    require(name in ("SUMMARY", "OFF") and policy_name in ("P", "C"), "profile options")
-    require(experiment in ("none", "pair", "qualification"), "unknown harness")
+    require(name in MODES and policy_name in ("P", "C"), "profile options")
+    require(name != "DIAGNOSTIC" or experiment == "none", "legacy diagnostics lack the PAIR observer")
+    require(experiment in ("none", "pair", "qualification", "probes"), "unknown harness")
     require(experiment != "qualification" or name == "SUMMARY", "qualification needs SUMMARY")
+    require(experiment != "probes" or name in ("HOTSPOT", "TRACE"), "probes need observation mode")
     if mask is None:
         mask = 127 if name == "SUMMARY" else 0
-    require(type(mask) is int and (mask == 0 if name == "OFF" else
+    require(type(mask) is int and (mask == 0 if name != "SUMMARY" else
             (0 <= mask <= 127 and mask & 3 == 3 and (not mask & 24 or mask & 4)
              and (not mask & 64 or mask & 32))), "invalid profile mask")
     require(experiment != "qualification" or mask == 127, "full qualification mask required")
@@ -341,12 +346,18 @@ def profile_flags(profile, mode, original):
     require(profile_recipe(profile["name"], profile["mask"], profile["policy"],
                            profile["experiment"]) == profile, "inconsistent recipe")
     tag = "p" + identity([1, mode, original, profile])
-    flags = ["MRBC_PROFILE_MODE="+str(int(profile["name"] == "SUMMARY")),
+    flags = ["MRBC_PROFILE_MODE="+str(MODES.index(profile["name"])),
              "MRBC_PROFILE_MASK="+str(profile["mask"])]
-    if profile["name"] == "SUMMARY" or profile["experiment"] == "pair":
+    if profile["name"] in ("HOTSPOT", "TRACE"):
+        flags.append("MRBC_OBS_RECIPE="+tag[1:])
+    if profile["name"] == "SUMMARY" or profile["experiment"] in ("pair", "probes"):
         flags.append("MRBC_PROFILE_TAG="+tag)
+    if profile["experiment"] == "probes":
+        flags.append("MRBC_EXPERIMENT_PAIR=1")
     if profile["experiment"] != "none":
         flags.append("MRBC_EXPERIMENT_"+profile["experiment"].upper()+"=1")
+    if profile["name"] == "DIAGNOSTIC":
+        flags = []  # full legacy switches and wrapper
     flags += ["MRBC_RUNTIME_DEBUG=0", "NDEBUG"] if profile["policy"] == "P" else ["MRBC_RUNTIME_DEBUG=1"]
     return flags, tag
 
@@ -370,7 +381,8 @@ def verify_profile(snapshot, config, units, rows, elf):
     spec = snapshot["profile"]
     flags, tag = profile_flags(spec, snapshot["mode"], snapshot["original"])
     prod = spec["policy"] == "P"
-    require(config["bits"] == "0000000" and not config["vm_wrapper"] and
+    legacy = spec["name"] == "DIAGNOSTIC"
+    require(config["bits"] == ("1111110" if legacy else "0000000") and config["vm_wrapper"] == legacy and
             config["ndebug"] == prod and config["runtime_debug"] != prod and
             config["override"] == str(int(not prod)), "profile policy mismatch")
     for args in rows:
@@ -386,7 +398,7 @@ def verify_profile(snapshot, config, units, rows, elf):
         require({x for x in args if x.startswith(("-DMRBC_PROFILE_", "-DMRBC_EXPERIMENT_"))}
                 == {"-D"+f for f in flags if f.startswith(("MRBC_PROFILE_", "MRBC_EXPERIMENT_"))},
                 "unexpected profile option")
-    tagged = spec["name"] == "SUMMARY" or spec["experiment"] == "pair"
+    tagged = spec["name"] == "SUMMARY" or spec["experiment"] in ("pair", "probes")
     require((("BUILD "+tag+"\n").encode() in elf.read_bytes()) == tagged, "embedded profile identity")
     config["profile"] = dict(**spec, recipe_id=tag, embedded=tagged)
 
@@ -426,13 +438,16 @@ def save_inspection(cwd, bundle, gcc, rows):
 def collect(bundle, mode, mrbc, bits=None, reference=None, profile=None):
     if profile is not None:
         require(reference is None and bits is None, "mixed legacy/reference and profile options")
-        bits = "0000000"
+        bits = "1111110" if profile["name"] == "DIAGNOSTIC" else "0000000"
     if reference:
         require(mode == "Release" and bits in (None, "0000000"), "invalid reference options")
         bits = "0000000"
     root = Path("firmware").resolve()
     require(root.is_dir(), "run from the repository root")
     require(not bundle.resolve().is_relative_to(root), "output inside firmware")
+    if profile and (root/"Core/mrubyc/custom_tasks.h").exists():
+        require(b"PROFILER_CUSTOM" not in (root/"Core/mrubyc/custom_tasks.h").read_bytes(),
+                "Restore defaults before a controlled build")
     repo = repository()
     bundle.mkdir()
     original = tree(root)
@@ -600,10 +615,10 @@ def main():
     c.add_argument("--mode", choices=("Debug","Release"), default="Release")
     c.add_argument("--reference", choices=("R0-C", "R0-P"), help="isolated Release reference")
     c.add_argument("--features", help="legal seven-bit configuration for the isolated copy")
-    c.add_argument("--profile", choices=("OFF", "SUMMARY"))
+    c.add_argument("--profile", choices=MODES)
     c.add_argument("--profile-mask", type=lambda s: int(s, 0))
     c.add_argument("--runtime-policy", choices=("P", "C"), help="P disables both, C enables both")
-    c.add_argument("--experiment", choices=("pair", "qualification"))
+    c.add_argument("--experiment", choices=("pair", "qualification", "probes"))
     c.add_argument("--mrbc", type=Path, help="trusted local candidate for identification only")
     v = sub.add_parser("verify")
     v.add_argument("directory", type=Path)

@@ -1,5 +1,5 @@
 #include "profile_config.h"
-#if PROFILE_ENABLED
+#if PROFILE_ENABLED || MRBC_PROFILE_MODE == PROFILE_TRACE
 #include "profile_clock.h"
 
 static enum tb_status reason(enum tb_status s) {

@@ -104,7 +104,7 @@ def favicon():
 
 
 STUDIO_ASSETS = {"style.css", "app.js", "analysis_views.js", "comparison_views.js",
-                 "studio_views.js", "studio_shell.js", "experiment_views.js"}
+                 "observation_views.js", "studio_views.js", "studio_shell.js", "experiment_views.js"}
 
 
 @app.get("/static/{name}", include_in_schema=False)

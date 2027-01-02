@@ -49,6 +49,14 @@ void experiment_result(const char *token, int result)
     (void)result_line("PAIR",token,bracket,(uint32_t)result,status);
 }
 
+#ifdef MRBC_EXPERIMENT_PROBES
+void experiment_costs(const char *token, const uint32_t values[6])
+{
+    if (result_line("SITE",token,values[0],values[1],values[2]))
+        result_line("OUTPUT",token,values[3],values[4],values[5]);
+}
+#endif
+
 #if !PROFILE_ENABLED
 void experiment_off(void)
 {

@@ -68,7 +68,7 @@ function addSection(title, rows) {
    Session browser
 ----------------------------------------- */
 
-const sessionViews = new Set(["overview","tasks","memory","scheduler","opcodes","validation"]);
+const sessionViews = new Set(["overview","tasks","memory","scheduler","opcodes","validation","hotspots","timeline","overhead"]);
 let initialSelection = true;
 let listRevision = 0;
 async function loadSessions() {

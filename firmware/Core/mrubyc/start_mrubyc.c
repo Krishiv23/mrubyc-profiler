@@ -1,4 +1,5 @@
 #include "main.h"
+#include "observe.h"
 #include "profile_config.h"
 #include "profile_internal.h"
 #include "profile_experiment.h"
@@ -16,13 +17,15 @@
 #define MRBC_BENCH_SINGLE 0
 #endif
 
-#if __has_include("custom_tasks.h")
+#if !defined(PROFILER_CUSTOM) && __has_include("custom_tasks.h")
 #include "custom_tasks.h"
 #endif
 
 #ifdef PROFILER_CUSTOM
+#if !defined(OBS_CUSTOM)
 #if MRBC_PROFILE_MODE != PROFILE_LEGACY || MRBC_BENCH_SINGLE || MRBC_ENABLE_MEMORY_VALIDATION || !MRBC_ENABLE_TASK_PROFILING
 #error "Restore default tasks before selecting a controlled configuration"
+#endif
 #endif
 #elif MRBC_BENCH_SINGLE
 #if MRBC_PROFILE_MODE != PROFILE_LEGACY || MRBC_ENABLE_MEMORY_VALIDATION || !MRBC_ENABLE_TASK_PROFILING
@@ -74,7 +77,14 @@ void start_mrubyc( void )
 #ifdef PROFILER_CUSTOM
   for (size_t i = 0; i < sizeof profiler_registry / sizeof profiler_registry[0]; ++i) {
     mrbc_tcb *task = mrbc_create_task(profiler_registry[i].code, NULL);
-    if (!task || mrbc_task_profiler_register(task) < 0) {
+#if OBS_ENABLED
+    obs_bind(i, task, profiler_registry[i].code);
+#endif
+    if (!task
+#if MRBC_ENABLE_TASK_PROFILING
+        || mrbc_task_profiler_register(task) < 0
+#endif
+       ) {
       printf("Task %s creation or registration failed\r\n", profiler_registry[i].name);
       fflush(stdout);
       return;
@@ -137,6 +147,16 @@ void start_mrubyc( void )
   }
   fflush(stdout);
   return;
+#elif OBS_ENABLED
+#ifndef PROFILER_CUSTOM
+  if (!task0 || !task1 || !task2 || !task3 || !task4) return;
+  obs_bind(0, task0, bench_arithmetic);
+  obs_bind(1, task1, bench_control);
+  obs_bind(2, task2, bench_method);
+  obs_bind(3, task3, bench_yield);
+  obs_bind(4, task4, bench_preempt);
+#endif
+  obs_run();
 #elif MRBC_PROFILE_MODE == PROFILE_OFF
 #if defined(MRBC_EXPERIMENT_PAIR)
   if (task0 && task1 && task2 && task3 && task4) experiment_off();

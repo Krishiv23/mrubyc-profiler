@@ -141,7 +141,13 @@ def capture(args):
         raise ValueError("Empty recording. Check baud and reset after opening.")
     if size > 16 * 1024**2:
         raise ValueError("Recording preserved but exceeds the Studio 16 MiB import limit")
-    reports = split_reports(args.output.read_bytes().decode("utf8", "replace")).reports
+    raw = args.output.read_bytes()
+    if raw.startswith(b"OBS"):
+        from profile_observe import parse
+        data = parse(raw)
+        print(size, "bytes retained,", data["recorded"], "records,", data["dropped"], "lost")
+        return
+    reports = split_reports(raw.decode("utf8", "replace")).reports
     count = sum(r.complete for r in reports)
     print(f"\n{size} bytes retained, {count}/{len(reports)} framed legacy reports")
     if not count or count != len(reports):
@@ -161,17 +167,30 @@ def main():
     check = commands.add_parser("doctor", help="check local prerequisites")
     check.add_argument("--no-ports", action="store_true")
     check.add_argument("--mrbc")
-    for name in ("studio", "examples"):
+    annotate = commands.add_parser("annotate", help="bind OBS1 capture to map and optional source files")
+    annotate.add_argument("capture", type=Path)
+    annotate.add_argument("mapping", type=Path)
+    annotate.add_argument("--source", type=Path)
+    annotate.add_argument("--output", type=Path, required=True)
+    overhead = commands.add_parser("overhead", help="compare verified OFF and enabled build bundles")
+    overhead.add_argument("images", nargs="+", type=Path)
+    overhead.add_argument("--attempts", type=Path)
+    overhead.add_argument("--output", type=Path, required=True)
+    for name in ("studio", "examples", "demo"):
         launch = commands.add_parser(name, help="launch Studio" + (" with historical UART examples" if name == "examples" else ""))
         launch.add_argument("--store", type=Path)
         launch.add_argument("--port", type=int, default=8765)
         launch.add_argument("--no-browser", action="store_true")
         launch.add_argument("--evidence", action="append", default=[])
-    build = commands.add_parser("compile", help="select legacy Ruby tasks or restore defaults")
+    build = commands.add_parser("compile", help="select Ruby tasks or restore defaults")
     choice = build.add_mutually_exclusive_group(required=True)
     choice.add_argument("source", type=Path, nargs="?")
     choice.add_argument("--restore", action="store_true")
     build.add_argument("--mrbc")
+    build.add_argument("--mode", choices=["legacy","off","hotspot","trace"], default="legacy")
+    build.add_argument("--interval", type=int, default=1, help="SysTick services per sample")
+    build.add_argument("--capacity", type=int, default=512)
+    build.add_argument("--map", type=Path)
     commands.add_parser("ports", help="list available serial devices")
     record = commands.add_parser("capture", help="record passive raw UART")
     record.add_argument("--port", required=True)
@@ -182,9 +201,23 @@ def main():
     args = parser.parse_args()
     if args.command == "setup":
         return setup(args)
+    if args.command in ("annotate", "overhead"):
+        if args.command == "annotate":
+            from profile_observe import package
+            from workload_tools import discover
+            payload = package(args.capture.read_bytes(), args.mapping.read_bytes(),
+                              discover(args.source) if args.source else [])
+        else:
+            import json
+            from profile_overhead import compare
+            payload = compare(args.images, json.loads(args.attempts.read_bytes()) if args.attempts else None)
+        with args.output.open("xb") as out:
+            out.write(payload)
+        print("Import in Studio", args.output)
+        return
     if args.command == "compile":
         import workload_tools
-        return workload_tools.select(args.source, args.mrbc)
+        return workload_tools.select(args.source, args.mrbc, args.mode, args.interval, args.capacity, args.map)
     if Path(sys.prefix) != ENV:
         if PYTHON.is_file():
             cmd = [str(PYTHON), str(ROOT / "profiler.py"), *sys.argv[1:]]
@@ -206,7 +239,14 @@ def main():
         return capture(args)
     if args.store:
         os.environ["MRUBYC_STUDIO_STORE"] = str(args.store.resolve())
-    if args.command == "examples":
+    if args.command == "demo":
+        from mrubyc_profiler_studio.web.service import ingest
+        if not args.store:
+            from mrubyc_profiler_studio.web.service import private_store
+            os.environ["MRUBYC_STUDIO_STORE"] = str(private_store() / "observation-demo")
+        for name in ("native-hotspot.obs", "native-timeline.obs", "linked-overhead.obs"):
+            print(name, ingest("observation", (STUDIO/"tests/fixtures"/name).read_bytes(), name))
+    if args.command in ("examples", "demo"):
         from mrubyc_profiler_studio.web.service import ingest
         for name in ("five_task_run_01.txt", "five_task_arithmetic_2x.txt"):
             path = STUDIO / "tests/fixtures" / name

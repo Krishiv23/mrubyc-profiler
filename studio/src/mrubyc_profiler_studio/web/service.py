@@ -18,7 +18,7 @@ from catalogue import CAT
 
 ROOT = Path(__file__).resolve().parents[4]
 MAX_UPLOAD = 16 * 1024 * 1024
-KINDS = {"uart": "capture.txt", "m2": "capture.m2", "session": "session.json", "report": "report.json", "package": "report.zip"}
+KINDS = {"observation": "observation.txt", "uart": "capture.txt", "m2": "capture.m2", "session": "session.json", "report": "report.json", "package": "report.zip"}
 MVP = {key: data for key, data in CAT.items() if data["phase"] == "mvp"}
 
 
@@ -129,6 +129,12 @@ def inspect_package(raw):
 
 
 def inspect(kind, raw, name):
+    if kind == "observation":
+        import profile_observe
+        import profile_overhead
+        if raw.startswith(profile_overhead.PREFIX):
+            return profile_overhead.inspect(raw)
+        return profile_observe.inspect(raw)
     if kind == "uart":
         data = profile_legacy.inspect(raw, name)
         data["status"] = "inspected" if data["reports"] else "incomplete"
@@ -159,6 +165,8 @@ def inspect(kind, raw, name):
 
 
 def ingest(kind, raw, name):
+    if kind == "uart" and raw.startswith((b"OBS", b"COST1\n")):
+        kind = "observation"
     name = filename(name)
     if kind not in KINDS or not 0 < len(raw) <= MAX_UPLOAD:
         raise ValueError("Expected a supported, nonempty capture within 16 MiB")

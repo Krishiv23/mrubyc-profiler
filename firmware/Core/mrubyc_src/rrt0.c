@@ -21,6 +21,7 @@
 #include <assert.h>
 #include "../mrubyc/task_profiler.h"
 #include "../mrubyc/profile_hooks.h"
+#include "../mrubyc/observe.h"
 #if PROFILE_ENABLED
 #include "../mrubyc/profile_internal.h"
 #if defined(MRBC_NO_TIMER) || defined(__EMSCRIPTEN__)
@@ -154,6 +155,7 @@ inline static void preempt_running_task(void)
   for( mrbc_tcb *t = q_ready_; t != NULL; t = t->next ) {
     if( t->state == TASKSTATE_RUNNING ) {
     	t->vm.flag_preemption = 1;
+      TRACE(t, REQUEST);
       PROFILE_INTENT(t, PROF_PREEMPT);
 #if MRBC_ENABLE_SCHEDULER_PROFILING
     	mrbc_task_profiler_record_scheduler_event(
@@ -175,6 +177,7 @@ EMSCRIPTEN_KEEPALIVE
 #endif
 void mrbc_tick(void)
 {
+  OBS_TICK();
   tick_++;
 
   // Decrease the time slice value for running tasks.
@@ -183,6 +186,7 @@ void mrbc_tick(void)
     tcb->timeslice--;
     if( tcb->timeslice == 0 ) {
     	tcb->vm.flag_preemption = 1;
+      TRACE(tcb, SLICE);
       PROFILE_INTENT(tcb, PROF_SLICE);
 
     	#if MRBC_ENABLE_SCHEDULER_PROFILING
@@ -210,6 +214,7 @@ void mrbc_tick(void)
         t->state  = TASKSTATE_READY;
         t->reason = 0;
         q_insert_task(t);
+        TRACE(t, READY);
         PROFILE_STATE_HOOK(profile_transition, t, t->state, t->reason, PROF_TIMER, tick_, t->wakeup_tick);
         flag_preemption = 1;
       } else if( (int32_t)(t->wakeup_tick - wakeup_tick_) < 0 ) {
@@ -376,6 +381,7 @@ int mrbc_start_task(mrbc_tcb *tcb)
   tcb->reason = 0;
   tcb->priority_preemption = tcb->priority;
   q_insert_task(tcb);
+  TRACE(tcb, READY);
   PROFILE_MOVE(tcb);
 
   mrbc_hal_enable_irq();
@@ -432,6 +438,7 @@ int mrbc_run(void)
 #if PROFILE_HAS(PROFILE_STATE)
     uint32_t select_mask = tb_lock();
 #endif
+    TRACE(tcb, DISPATCH);
     tcb->state = TASKSTATE_RUNNING;   // to execute.
     tcb->timeslice = MRBC_TIMESLICE_TICK_COUNT;
 #if PROFILE_HAS(PROFILE_STATE)
@@ -442,7 +449,9 @@ int mrbc_run(void)
 #if !defined(MRBC_NO_TIMER)
     // Using hardware timer.
     EXPERIMENT_PROBE(SITE_ENTER, PROFILE_HOOK(profile_enter, tcb));
+    OBS_ENTER(tcb);
     int ret_vm_run = mrbc_vm_run(&tcb->vm);
+    OBS_LEAVE(tcb);
     EXPERIMENT_PROBE(SITE_RETURN, PROFILE_HOOK(profile_leave, tcb, ret_vm_run));
     tcb->vm.flag_preemption = 0;
 #else
@@ -465,6 +474,7 @@ int mrbc_run(void)
       mrbc_hal_disable_irq();
       q_delete_task(tcb);
       tcb->state = TASKSTATE_DORMANT;
+      TRACE(tcb, ret_vm_run == 1 ? DONE : ERROR_STOP);
       q_insert_task(tcb);
       PROFILE_MOVE(tcb);
       mrbc_hal_enable_irq();
@@ -480,6 +490,7 @@ int mrbc_run(void)
           tcb1->state = TASKSTATE_READY;
           tcb1->reason = 0;
           q_insert_task(tcb1);
+          TRACE(tcb1, READY);
           PROFILE_MOVE(tcb1);
           mrbc_hal_enable_irq();
         }
@@ -507,6 +518,7 @@ int mrbc_run(void)
       uint32_t rotate_mask = tb_lock();
 #endif
       tcb->state = TASKSTATE_READY;
+      TRACE(tcb, READY);
 #if PROFILE_HAS(PROFILE_STATE)
       PROFILE_MOVE(tcb);
       tb_unlock(rotate_mask);
@@ -608,6 +620,7 @@ void mrbc_sleep_ms(mrbc_tcb *tcb, uint32_t ms)
   }
 
   q_insert_task(tcb);
+  TRACE(tcb, SLEEPING);
   PROFILE_STATE_HOOK(profile_transition, tcb, tcb->state, tcb->reason, PROF_SLEEP, tick_, tcb->wakeup_tick);
   mrbc_hal_enable_irq();
 
@@ -635,6 +648,7 @@ void mrbc_wakeup_task(mrbc_tcb *tcb)
     tcb->state = TASKSTATE_READY;
     tcb->reason = 0;
     q_insert_task(tcb);
+    TRACE(tcb, READY);
     PROFILE_STATE_HOOK(profile_transition, tcb, tcb->state, tcb->reason, PROF_WAKE, 0, 0);
 
     for( mrbc_tcb *t = q_waiting_; t != NULL; t = t->next ) {
@@ -659,6 +673,7 @@ void mrbc_wakeup_task(mrbc_tcb *tcb)
 */
 void mrbc_relinquish(mrbc_tcb *tcb)
 {
+  TRACE(tcb, YIELDING);
 #if MRBC_ENABLE_SCHEDULER_PROFILING
 	mrbc_task_profiler_record_scheduler_event(tcb, MRBC_PROFILE_EVENT_YIELD);
 #endif
@@ -708,6 +723,7 @@ void mrbc_suspend_task(mrbc_tcb *tcb)
   q_delete_task(tcb);
   tcb->state = TASKSTATE_SUSPENDED;
   q_insert_task(tcb);
+  TRACE(tcb, SUSPEND);
   PROFILE_MOVE(tcb);
   mrbc_hal_enable_irq();
 
@@ -733,6 +749,7 @@ void mrbc_resume_task(mrbc_tcb *tcb)
   q_delete_task(tcb);
   tcb->state = flag_to_ready_state ? TASKSTATE_READY : TASKSTATE_WAITING;
   q_insert_task(tcb);
+  TRACE(tcb, flag_to_ready_state ? READY : BLOCK);
   PROFILE_MOVE(tcb);
 
   mrbc_hal_enable_irq();
@@ -761,6 +778,7 @@ void mrbc_terminate_task(mrbc_tcb *tcb)
   q_delete_task(tcb);
   tcb->state = TASKSTATE_DORMANT;
   q_insert_task(tcb);
+  TRACE(tcb, TERMINATE);
   PROFILE_MOVE(tcb);
   mrbc_hal_enable_irq();
 
@@ -787,6 +805,7 @@ void mrbc_join_task(mrbc_tcb *tcb, const mrbc_tcb *tcb_join)
   tcb->tcb_join = tcb_join;
 
   q_insert_task(tcb);
+  TRACE(tcb, JOIN_WAIT);
   PROFILE_MOVE(tcb);
   mrbc_hal_enable_irq();
 
@@ -848,6 +867,7 @@ int mrbc_mutex_lock( mrbc_mutex *mutex, mrbc_tcb *tcb )
   tcb->reason = TASKREASON_MUTEX;
   tcb->mutex = mutex;
   q_insert_task(tcb);
+  TRACE(tcb, MUTEX_WAIT);
   PROFILE_MOVE(tcb);
   tcb->vm.flag_preemption = 1;
 
@@ -887,6 +907,7 @@ int mrbc_mutex_unlock( mrbc_mutex *mutex, mrbc_tcb *tcb )
     tcb1->state = TASKSTATE_READY;
     tcb1->reason = 0;
     q_insert_task(tcb1);
+    TRACE(tcb1, READY);
     PROFILE_MOVE(tcb1);
 
     preempt_running_task();

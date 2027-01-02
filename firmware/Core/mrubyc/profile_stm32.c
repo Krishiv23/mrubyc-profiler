@@ -1,6 +1,6 @@
 #include "profile_internal.h"
 #include "profile_experiment.h"
-#if (PROFILE_ENABLED || defined(MRBC_EXPERIMENT_PAIR)) && !defined(MRBC_PROFILE_HOST)
+#if (PROFILE_ENABLED || OBS_ENABLED || defined(MRBC_EXPERIMENT_PAIR)) && !defined(MRBC_PROFILE_HOST)
 #include "main.h"
 
 extern UART_HandleTypeDef huart2;

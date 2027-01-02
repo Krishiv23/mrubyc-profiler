@@ -243,7 +243,8 @@ async function selectImport(id) {
     setLegacyReport(first);
     renderSessionList();
     document.querySelector("#data-origin").textContent = item.origin;
-    go(item.report ? "reports" : first ? "overview" : "validation");
+    go(item.overhead ? "overhead" : item.observation ? (item.observation.mode === "H" ? "hotspots" : "timeline") :
+        item.report ? "reports" : first ? "overview" : "validation");
 }
 
 function setLegacyReport(row) {
@@ -261,7 +262,7 @@ function importCapture(kind = "uart") {
         const form = element("form", "studio-form");
         const type = element("select");
         type.setAttribute("aria-label", "Capture format");
-        for (const [value, label] of Object.entries({uart: "Legacy UART or Picocom text",
+        for (const [value, label] of Object.entries({uart: "UART or Picocom text", observation: "Hotspots, timeline or overhead (.obs)",
                 m2: "Raw M2 frame", session: "Structured session/2.0", report:"Engineering report JSON", package:"Checksummed report ZIP"})) type.add(new Option(label, value));
         const file = element("input");
         file.type = "file";
@@ -545,6 +546,11 @@ function renderStudioView() {
     else if (studioSelection) origin.textContent = studioSelection.filename + " · " + studioSelection.id.slice(0,10);
     else if (selectedSessionId) origin.textContent = "Historical UART · " + selectedSessionId.slice(0,10);
     origin.title = studioSelection?.session || selectedExperiment || studioSelection?.id || selectedSessionId || origin.textContent;
+    if (["hotspots","timeline","overhead"].includes(activeView) ||
+        (studioSelection?.kind === "observation" && ["overview","reports"].includes(activeView))) {
+        observationView();
+        return true;
+    }
     const views = {experiments:experimentsView,validation:validationView,resources:resourcesView,
         reports:reportsView,workloads:workloadsView,statistics:statisticalView,review:reviewView,historical:historicalView,
         registered:registeredView};

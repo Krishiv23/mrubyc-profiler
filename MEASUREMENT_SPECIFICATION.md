@@ -1,6 +1,6 @@
 # Measurement specification
 
-This specification covers default legacy UART, experimental SUMMARY and host validation. It does not certify target timing. The typed source catalogue is `prototypes/stage1/catalogue.psv`; firmware serialization is in `firmware/Core/mrubyc/profile_report.c`. Tests check the catalogue and decoder together.
+This specification covers default legacy UART, experimental SUMMARY, OBS1 and host validation. It does not certify target timing. The typed source catalogue is `prototypes/stage1/catalogue.psv`; firmware serialization is in `firmware/Core/mrubyc/profile_report.c`. Tests check the catalogue and decoder together.
 
 ## Default legacy UART
 
@@ -14,7 +14,7 @@ Studio retains raw file identities and normalized per-report fingerprints. The s
 
 ## Modes and admission
 
-Existing legacy switches remain the default. Explicit OFF builds disable optional profiling. SUMMARY selects one compiled capability mask for window, VM, task state, latency, requests, heap and allocation. DIAGNOSTIC, HOTSPOT and TRACE are design directions, with no production implementation here. Runtime debugging and profiling selection are separate controls. A capability must be compiled and selected. Missing, disabled, unsupported, invalid, partial and unavailable are distinct from measured zero. A report can be complete yet contain unusable rows.
+Existing legacy switches remain the default. Explicit OFF builds disable optional profiling. SUMMARY selects one compiled capability mask for window, VM, task state, latency, requests, heap and allocation. DIAGNOSTIC selects the full legacy profiler in isolated builds. HOTSPOT and TRACE are mutually exclusive OBS1 producers. Runtime debugging and profiling selection are separate controls. A capability must be compiled and selected. Missing, disabled, unsupported, invalid, partial and unavailable are distinct from measured zero. A report can be complete yet contain unusable rows.
 
 A selected SUMMARY session freezes target, build, mode, mask, task keys, pool geometry, clock assumptions and session token. A 32-character token is reserved before the attempt and cannot be reused. M2 reports include a BUILD banner, versioned session header, task declarations, typed rows, a normal or abnormal outcome, loss counters and an END record with byte length and CRC. A valid frame alone does not prove physical execution or process success. The host journal retains original raw bytes, failed attempts and explicit replacements.
 
@@ -93,3 +93,56 @@ M2 syntax and CRC checks establish frame integrity. Imported M2 fields and struc
 The Tasks workspace separates lifetime IDs from task names. Native charts admit only validated cycle measurements with valid timing assurance. Legacy VM share remains descriptive and interrupt-inclusive. A missing latency population is unavailable rather than evidence of zero delay.
 
 Standalone M2 diagnosis records what the bytes establish, including missing END, bad CRC, incomplete framing or a diagnostic response. A BUILD banner alone cannot establish build identity or process disposition. Validated attempt records supply those conclusions when the associated evidence supports them.
+
+## OBS1 statistical profiling
+
+HOTSPOT uses serviced 1 ms SysTick interrupts. Every Nth service during the run is a sampling opportunity (default 1, range 1–65,535). The VM publishes the instruction start before incrementing `vm->inst`. The aligned volatile pointer is one word on Cortex-M4. The scheduler clears it between VM calls and sets the task before publishing another address. The ISR stores only the pointer and task, or advances a counter. No allocation, formatting, stack walk or transport occurs there. Address resolution happens after execution. A sample during a long native handler belongs to the initiating Ruby instruction. Native method names, inclusive stacks, invocation counts and exact durations are unavailable. Runtime bytecode outside the registered images remains unattributed.
+
+Periodic sampling can synchronize with loops or scheduling. Higher priority work, IRQ masking, coalesced ticks, short tasks, dispatch bookkeeping and sample handling affect coverage. Missed hardware ticks are unknowable from serviced ticks alone. A filled buffer biases retained samples toward earlier execution. Opportunities equal stored + dropped + outside VM + invalid. Attributed + unattributed equal stored + outside VM. Invalid covers unknown task ownership. Studio groups self samples by executing task, defining file and IREP instruction base, including repeated calls and recursion. The main IREP is top-level. Compiler TDEF, SDEF and recognized METHOD/DEF pairs supply method symbols. Unnamed bodies retain their own base. The source view groups by task, file and line. A zero line is unknown. Share divides by stored samples after task and file filters, including unmapped rows where applicable. Function drill-down keeps that denominator. Empty populations have no share.
+
+The loader points into immutable RITE0400 arrays. A sample carries a one-based defining image and byte offset in that image, independent of the executing task. The host compiles each file normally and with `mrbc -g`. Except for total length and the removed DBG section, both byte streams must agree exactly, including all child IREPs, pools and symbols. Production validation still rejects extra sections and unsupported EXT paths. The host decodes single-file packed type 2 debug records in preorder, accumulating PC and unsigned line deltas modulo 2³², then resolves only decoded instruction starts. SHA-256 over canonical sorted compact JSON binds compiler, task order, filenames, source and bytecode digests and map points. A source package must match original bytes. Hashes check consistency, without authenticating imported claims. Only executable arrays, names and a digest are needed on target.
+
+## OBS1 scheduler trace
+
+TRACE acquires the existing exclusive DWT lease. Clock mismatch, active debugger or conflicting ownership can prevent output. IRQ-masked reads and inserts preserve observation order. SysTick services the epoch even during quiet periods. Unsigned low-word differences extend across a natural wrap. A gap above 84,000,000 observed cycles, failed port check or elapsed time above 2³²−1 cycles invalidates timing. Remain below about 51.13 s at 84 MHz. Hidden wraps, missed services, halt and sleep require independent assurance. Ordinary imported times are nominal, unassured observations.
+
+| Event ID | Observation |
+|---|---|
+| 0 | Scheduler dispatch decision |
+| 1, 2 | Outer VM entry and return |
+| 3 | Voluntary relinquish call |
+| 4, 5 | Preemption request and time-slice expiry request |
+| 6, 7, 8 | Sleep, mutex wait and join wait |
+| 9, 10 | Suspension and resume into blocked state |
+| 11 | Ready transition, including rotation, wake or release |
+| 12, 13, 14 | Normal completion, external termination and exceptional stop |
+
+Ownership changes only between successive distinct VM entries. Ready does not imply execution. Paired entry and return spans include runtime, observer and IRQ work. Waiting begins at a blocking transition and ends at observed readiness or termination. It can overlap the tail of a VM call. Never sum these as disjoint CPU costs. Equal timestamps keep insertion order. Gaps and unmatched tails remain open. Tasks outside the five configured identities invalidate trace coverage. Missing terminal events, overflow or abnormal result mark a trace incomplete. Invalid timing suppresses plotted durations.
+
+### Wire and storage
+
+OBS1 is separate from legacy and M2. One exact ASCII LF frame contains the following fields.
+
+```text
+OBS1 H|T digest tasks capacity period hz stored lost outside invalid result
+O index task detail value
+END1 stored crc32
+```
+
+Rows use consecutive zero-based indices and unsigned decimal fields. H uses image and offset (0,0 for external code), nominal Hz 1000. T uses event ID and elapsed cycles, nominal Hz 84000000. The digest identifies the custom map or the controlled build recipe. CRC-32 is eight lowercase hex digits over the header and rows including LF. The reader rejects broken framing, invalid order, incompatible mappings and impossible totals. OBS-PACK1 wraps an unchanged frame in JSON with optional verified source. COST1 contains a resource and optional PAIR projection. Raw OBS1 input is capped at 128 KiB, packages at 4 MiB and each supplied source at 256 KiB.
+
+Both modes stop storing at capacity and count further loss. Default capacity 512, range 1–2,048. Each STM32 slot uses eight bytes. The arrays are static. No sample-dependent heap is required. The following Release P linked sizes use the original five tasks, identical runtime debug and assertion policy and no PAIR harness. Buffer bytes are included in RAM.
+
+| Mode | Flash bytes | Static RAM bytes | OBS buffer bytes |
+|---|---:|---:|---:|
+| OFF | 74040 | 35688 | 0 |
+| SUMMARY | 83680 | 37296 | 0 |
+| HOTSPOT | 74928 | 39880 | 4096 |
+| TRACE | 75840 | 39904 | 4096 |
+| DIAGNOSTIC | 82340 | 39588 | 0 |
+
+## Overhead interpretation
+
+The collector checks source inventory, reviewed workloads, compiler tools, optimization, target and runtime policies. The ordinary OFF image has no timing denominator. Separate PAIR images use the same independent CYCCNT reads immediately surrounding `mrbc_run`. Service B requires a verified short-window bound. Preparation, finish, report and host work are outside that bracket. PAIR captures require a matching reservation, banner, successful outcome, status, bound, complete mode-specific frame where applicable and a separate functional review. The host rechecks original bytes and receipts. Reused tokens, missing slots and failed evidence exclude pairs. A slot list supplies the reviewed ABBA order. Each pair uses enabled minus OFF, with percent relative to OFF. Zero denominators are unavailable. The analysis reports per-order spreads, median paired difference and sample standard deviation. Physical origin, actual order, equivalence and independence still require external review. An imported projection cannot certify them.
+
+Separate probes add observation cost. SITE reports count, minimum and maximum cycles around HOTSPOT tick processing or the locked TRACE event body. It excludes interrupt entry and exit or the surrounding lock pair. OUTPUT reports post-acquisition setup, post-run closing plus resolution, CRC and formatting excluding measured writes, and accumulated blocking UART write calls. These are inclusive read brackets subject to interrupt interference. They exclude final transport confirmation and host processing. The physical UART lower bound for N bytes is 10N/115200 seconds at 8N1. Ordinary application comparisons cannot isolate individual hook costs. The 2 KiB SUMMARY objective includes additional stack and dynamic working set. Its 1,608-byte linked increase alone leaves compliance unresolved. Optional modes have independent budgets.

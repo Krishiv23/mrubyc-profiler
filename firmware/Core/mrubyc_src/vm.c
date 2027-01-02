@@ -25,6 +25,7 @@
 
 /***** Local headers ********************************************************/
 #include "opcode.h"
+#include "../mrubyc/observe.h"
 #include "mrubyc.h"
 #include "../mrubyc/opcode_cycle_profiler.h"
 
@@ -3174,6 +3175,9 @@ int mrbc_vm_run( mrbc_vm *vm )
 
   while( 1 ) {
     mrbc_value *regs = vm->cur_regs;
+#if MRBC_PROFILE_MODE == PROFILE_HOTSPOT
+    obs_pc = vm->inst;
+#endif
     uint8_t op = *vm->inst++;		// Dispatch
 
 #if MRBC_ENABLE_OPCODE_COUNTING
