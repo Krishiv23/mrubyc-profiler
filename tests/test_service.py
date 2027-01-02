@@ -74,11 +74,12 @@ class LocalStudio(unittest.TestCase):
     def test_private_storage_and_report_determinism(self):
         item = self.upload("uart", self.fixture.read_bytes())
         first = service.directory("imports", item["id"])
-        self.assertTrue(first.is_relative_to(Path(self.temp.name)))
+        store = Path(self.temp.name).resolve(strict=True)
+        self.assertTrue(first.is_relative_to(store))
         from mrubyc_profiler_studio.web.api import uart_report
         doc = uart_report(item["id"], False)
         self.assertEqual(doc, uart_report(item["id"], True))
-        package = Path(self.temp.name) / "reports" / item["id"]
+        package = store / "reports" / item["id"]
         self.assertTrue((package / "index.html").is_file())
         (package / "report.md").write_text("changed")
         with self.assertRaisesRegex(ValueError, "report mismatch"):
