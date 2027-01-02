@@ -1,7 +1,6 @@
 """Local mruby/c Profiler developer tools. See HOW_TO_RUN.md."""
 import argparse
 import importlib.metadata
-import math
 import os
 from pathlib import Path
 import platform
@@ -15,8 +14,9 @@ ROOT = Path(__file__).resolve().parent
 ENV = ROOT / ".profiler-venv"
 PYTHON = ENV / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
 STUDIO = ROOT / "studio"
-sys.path[:0] = [str(ROOT / p) for p in ("studio/src", "prototypes/stage1", "tests/stage2")]
+sys.path.insert(0, str(STUDIO / "src"))
 from mrubyc_profiler_studio import __version__
+from profiler_core.capture import passive as capture
 
 
 def setup(args):
@@ -44,7 +44,7 @@ def ports():
 
 
 def doctor(args):
-    import workload_tools
+    from profiler_core import compiler as work
     print("PASS", platform.system(), platform.release(), "Python", platform.python_version())
     good = Path(sys.prefix) == ENV
     print("PASS" if good else "MISSING", "Studio environment", ENV, "- profiler.py setup")
@@ -81,18 +81,18 @@ def doctor(args):
     except OSError as exc:
         print("WARNING", exc, "Studio will try another port")
     try:
-        compiler, version = workload_tools.compiler(args.mrbc)
-        workload_tools.probe(compiler)
+        compiler, version = work.compiler(args.mrbc)
+        work.probe(compiler)
         print("PASS custom Ruby", compiler, version, "RITE0400 probe")
     except (ValueError, OSError, subprocess.SubprocessError) as exc:
         print("OPTIONAL" if isinstance(exc, FileNotFoundError) else "INCOMPATIBLE",
               "custom Ruby", exc, "See HOW_TO_RUN.md")
-    for group, names in [("Linux native", ["gcc", "make", "nm", "objcopy"]),
+    for group, names in [("Firmware build", ["make"]),
                          ("STM32", ["stm32cubeide", "arm-none-eabi-gcc", "STM32_Programmer_CLI"])]:
         for name in names:
             path = shutil.which(name)
             print("PASS" if path else "OPTIONAL", group, path or name + " outside PATH or absent")
-    print("UNVERIFIED hardware and native execution. See HOW_TO_RUN.md")
+    print("UNVERIFIED hardware. See HOW_TO_RUN.md")
     try:
         import serial
         print("PASS recording pyserial", serial.VERSION)
@@ -103,55 +103,6 @@ def doctor(args):
     except (ImportError, OSError, AttributeError) as exc:
         print("OPTIONAL recording", exc, "Run profiler.py setup and check permissions")
     return 0 if good else 1
-
-
-def capture(args):
-    import serial
-    from mrubyc_profiler_studio.importer.report_splitter import split_reports
-    if args.baud <= 0 or not math.isfinite(args.timeout) or args.timeout < 0:
-        raise ValueError("Expected positive baud and nonnegative idle timeout")
-    # Reserve before touching the adapter. Never truncate an earlier recording.
-    with args.output.open("xb") as out:
-        link = serial.Serial(port=None, baudrate=args.baud, bytesize=8, parity="N",
-                             stopbits=1, timeout=args.timeout or 0.25)
-        link.port = args.port
-        link.dtr = link.rts = False
-        if os.name == "posix":
-            link.exclusive = True
-        try:
-            link.open()
-            print("Listening. Reset manually if needed. Ctrl+C to finish.", flush=True)
-            while True:
-                data = link.read(min(4096, link.in_waiting or 1))
-                if not data and args.timeout:
-                    break
-                out.write(data)
-                out.flush()
-                if args.preview and data:
-                    print(data.decode("utf8", "replace").replace("\x1b", "[ESC]"), end="", flush=True)
-        except KeyboardInterrupt:
-            pass
-        except (OSError, serial.SerialException) as exc:
-            raise ValueError(f"{exc}. Check port, cable, permissions and other recorders. "
-                             f"Retained {out.tell()} bytes at {args.output}") from exc
-        finally:
-            link.close()
-    size = args.output.stat().st_size
-    if not size:
-        raise ValueError("Empty recording. Check baud and reset after opening.")
-    if size > 16 * 1024**2:
-        raise ValueError("Recording preserved but exceeds the Studio 16 MiB import limit")
-    raw = args.output.read_bytes()
-    if raw.startswith(b"OBS"):
-        from profile_observe import parse
-        data = parse(raw)
-        print(size, "bytes retained,", data["recorded"], "records,", data["dropped"], "lost")
-        return
-    reports = split_reports(raw.decode("utf8", "replace")).reports
-    count = sum(r.complete for r in reports)
-    print(f"\n{size} bytes retained, {count}/{len(reports)} framed legacy reports")
-    if not count or count != len(reports):
-        raise ValueError("Missing or incomplete legacy report. Inspect retained file in Studio.")
 
 
 def main():
@@ -177,11 +128,14 @@ def main():
     overhead.add_argument("--attempts", type=Path)
     overhead.add_argument("--output", type=Path, required=True)
     for name in ("studio", "examples", "demo"):
-        launch = commands.add_parser(name, help="launch Studio" + (" with historical UART examples" if name == "examples" else ""))
+        launch = commands.add_parser(name, help={
+            "studio": "open the local session library",
+            "examples": "load two historical UART recordings",
+            "demo": "explore UART, hotspots, timeline and linked overhead in a demo store",
+        }[name])
         launch.add_argument("--store", type=Path)
         launch.add_argument("--port", type=int, default=8765)
         launch.add_argument("--no-browser", action="store_true")
-        launch.add_argument("--evidence", action="append", default=[])
     build = commands.add_parser("compile", help="select Ruby tasks or restore defaults")
     choice = build.add_mutually_exclusive_group(required=True)
     choice.add_argument("source", type=Path, nargs="?")
@@ -203,21 +157,21 @@ def main():
         return setup(args)
     if args.command in ("annotate", "overhead"):
         if args.command == "annotate":
-            from profile_observe import package
-            from workload_tools import discover
+            from profiler_core.observations import package
+            from profiler_core.compiler import discover
             payload = package(args.capture.read_bytes(), args.mapping.read_bytes(),
                               discover(args.source) if args.source else [])
         else:
             import json
-            from profile_overhead import compare
+            from profiler_core.overhead import compare
             payload = compare(args.images, json.loads(args.attempts.read_bytes()) if args.attempts else None)
         with args.output.open("xb") as out:
             out.write(payload)
         print("Import in Studio", args.output)
         return
     if args.command == "compile":
-        import workload_tools
-        return workload_tools.select(args.source, args.mrbc, args.mode, args.interval, args.capacity, args.map)
+        from profiler_core import compiler
+        return compiler.select(args.source, args.mrbc, args.mode, args.interval, args.capacity, args.map)
     if Path(sys.prefix) != ENV:
         if PYTHON.is_file():
             cmd = [str(PYTHON), str(ROOT / "profiler.py"), *sys.argv[1:]]
@@ -245,18 +199,16 @@ def main():
             from mrubyc_profiler_studio.web.service import private_store
             os.environ["MRUBYC_STUDIO_STORE"] = str(private_store() / "observation-demo")
         for name in ("native-hotspot.obs", "native-timeline.obs", "linked-overhead.obs"):
-            print(name, ingest("observation", (STUDIO/"tests/fixtures"/name).read_bytes(), name))
+            print(name, ingest("observation", (STUDIO/"samples"/name).read_bytes(), name))
     if args.command in ("examples", "demo"):
         from mrubyc_profiler_studio.web.service import ingest
         for name in ("five_task_run_01.txt", "five_task_arithmetic_2x.txt"):
-            path = STUDIO / "tests/fixtures" / name
+            path = STUDIO / "samples" / name
             print(name, ingest("uart", path.read_bytes(), name), flush=True)
     from studio import run
     sys.argv = ["studio/run.py", "--port", str(args.port)]
     if not args.no_browser:
         sys.argv.append("--browser")
-    for entry in args.evidence:
-        sys.argv.extend(["--evidence", entry])
     run.main()
 
 

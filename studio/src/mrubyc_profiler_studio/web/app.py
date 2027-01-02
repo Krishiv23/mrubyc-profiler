@@ -2,13 +2,11 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-import sys
 from uuid import UUID
 
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
-from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from mrubyc_profiler_studio.comparison import compare_sessions
@@ -22,11 +20,6 @@ from mrubyc_profiler_studio.comparison_export import (
 
 PROJECT_ROOT = Path(__file__).resolve().parents[4]
 WEB_DIR = Path(__file__).resolve().parent
-for part in ("prototypes/stage1", "tests/stage2", "."):
-    path = str(PROJECT_ROOT / part)
-    if path not in sys.path:
-        sys.path.append(path)
-
 from .. import __version__
 from .api import router
 from .service import comparison_import, private_store, wire
@@ -52,13 +45,6 @@ class LocalRequests:
             await self.app(scope, receive, send)
             return
         request = Request(scope)
-        if sys.platform == "win32" and request.url.path.startswith("/api/v1/experiments"):
-            listing = request.method == "GET" and request.url.path == "/api/v1/experiments"
-            response = JSONResponse({"experiments": []} if listing else
-                                    {"detail": "Native campaigns require Linux and GCC. See HOW_TO_RUN.md."},
-                                    status_code=200 if listing else 422)
-            await response(scope, receive, send)
-            return
         body_limit = None
         if request.url.path.startswith("/api/") and request.method not in {"GET", "HEAD"}:
             origin = request.headers.get("origin")
@@ -104,7 +90,7 @@ def favicon():
 
 
 STUDIO_ASSETS = {"style.css", "app.js", "analysis_views.js", "comparison_views.js",
-                 "observation_views.js", "studio_views.js", "studio_shell.js", "experiment_views.js"}
+                 "observation_views.js", "studio_views.js", "studio_shell.js", "report_views.js"}
 
 
 @app.get("/static/{name}", include_in_schema=False)

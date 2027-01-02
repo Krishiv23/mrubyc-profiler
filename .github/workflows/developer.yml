@@ -32,12 +32,8 @@ jobs:
         shell: python
         run: |
           import os, subprocess
-          os.environ["PYTHONPATH"] = os.pathsep.join([".", "studio/src", "tests/stage2", "prototypes/stage1"])
           python = ".profiler-venv/" + ("Scripts/python.exe" if os.name == "nt" else "bin/python")
-          suites = ["parser", "report_splitter", "validator", "session_model", "import_service",
-                    "comparison", "comparison_export"]
-          subprocess.check_call([python, "-m", "pytest", "-q", "tests/public",
-                                 *[f"studio/tests/test_{s}.py" for s in suites]])
+          subprocess.check_call([python, "-m", "pytest", "-q", "tests"])
       - if: runner.os == 'Windows'
         shell: cmd
         run: py -3 profiler.py doctor --no-ports

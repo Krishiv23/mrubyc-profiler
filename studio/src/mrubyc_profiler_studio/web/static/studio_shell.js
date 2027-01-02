@@ -21,20 +21,16 @@ function setupMenus() {
                }],
                ["Storage settings", () => showHelp("Private storage",
                    "Set MRUBYC_STUDIO_STORE before launch to choose a private directory outside the source tree.")]],
-        Session: [["Session properties", () => go("overview")],["Registered evidence", () => go("registered")],["Refresh sessions", loadSessions],
+        Session: [["Session properties", () => go("overview")],["Refresh sessions", loadSessions],
                   ["Inspect validation", () => go("validation")]],
-        Workloads: [["Benchmark registry", () => go("workloads")],
-                    ["Native experiments", () => go("experiments")],
-                    ["Environmental monitoring", () => {selectedWorkload = "environment"; go("workloads");}]],
-        Analysis: [["Compare legacy sessions", () => go("compare")],["Campaign statistics", () => go("statistics")],["Reviewed historical campaign", () => go("historical")],
-                   ["Resource evidence", () => go("resources")],["Engineering reports", () => go("reports")]],
+        Analysis: [["Compare legacy sessions", () => go("compare")], ["Engineering reports", () => go("reports")]],
         Help: [["Measurement definitions", () => go("validation")],
                ["Measurement limitations", () => showHelp("Measurement limitations",
                    "Native clocks are synthetic. Imported captures require original provenance. Physical qualification remains deferred.")],
                ["Keyboard shortcuts", () => showHelp("Keyboard shortcuts",
                    "Alt+I opens the import dialog. Tab moves focus. Arrow keys move within an open menu. Escape closes menus and dialogs.")],
                ["About Profiler Studio", () => showHelp("mruby/c Profiler Studio",
-                   "Version 0.2.0. Local analysis of mruby/c profiling captures and verified native experiments.")]]
+                   "Version 0.2.0. Local analysis of mruby/c profiling captures.")]]
     };
     function close(restore) {
         if (!menuPopup) return;
@@ -89,7 +85,6 @@ function setupMenus() {
     });
 }
 
-let availablePlans = [];
 function startStudio() {
     setupMenus();
     document.querySelector("#open-import").onclick = () => importCapture();
@@ -104,7 +99,6 @@ function startStudio() {
         try {
             const data = await api("/health");
             indicator.textContent = data.status === "ok" ? "LOCAL" : "UNAVAILABLE";
-            availablePlans = data.native_plans;
         } catch {
             indicator.textContent = "OFFLINE";
         }
@@ -112,36 +106,5 @@ function startStudio() {
     }
     loadSessions().then(health);
     api("/metrics").then(data => {metricDefinitions = data;}).catch(showError);
-    api("/workloads").then(data => {
-        workloadEntries = Object.fromEntries(data.workloads.map(item => [item.id,item]));
-        renderSessionList();
-    }).catch(showError);
-    let polling = false;
-    let idleTicks = 0;
-    setInterval(async () => {
-        if (polling || (!jobBusy && ++idleTicks % 10)) return;
-        polling = true;
-        const wasRunning = jobBusy;
-        const selected = studioExperiments.find(job => job.id === selectedExperiment);
-        const operation = selected?.operations.at(-1);
-        try {
-            if (!wasRunning) await health();
-            await refreshExplorer();
-            if (wasRunning && !jobBusy) {
-                renderSessionList();
-                statusMessage.textContent = "Native operation finished · inspect the experiment";
-            }
-            const refreshed = studioExperiments.find(job => job.id === selectedExperiment);
-            const next = refreshed?.operations.at(-1);
-            if (activeView === "experiments" && refreshed &&
-                (!selected || operation?.status !== next?.status ||
-                 (next?.status === "running" && selected.launched !== refreshed.launched))) {
-                renderActiveView();
-            }
-        } catch (error) {
-            if (wasRunning) showError(error);
-        } finally {
-            polling = false;
-        }
-    },1500);
+    setInterval(health, 15000);
 }

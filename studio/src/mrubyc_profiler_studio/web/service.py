@@ -10,11 +10,11 @@ from pathlib import Path
 import re
 import tempfile
 
-import firmware_provenance as fp
-import profile_legacy
-import report
-import profile_validation
-from catalogue import CAT
+from profiler_core import firmware as fp
+from profiler_core import legacy
+from profiler_core.contracts import report
+from profiler_core import validation
+from profiler_core.contracts.catalogue import CAT
 
 ROOT = Path(__file__).resolve().parents[4]
 MAX_UPLOAD = 16 * 1024 * 1024
@@ -97,7 +97,7 @@ def publish(parent, identifier, files):
 
 
 def inspect_package(raw):
-    """Inspect only flat Stage 3 report packages. Never extract files."""
+    """Inspect only flat report packages. Never extract files."""
     with ZipFile(io.BytesIO(raw)) as archive:
         entries = archive.infolist()
         names = {entry.filename for entry in entries}
@@ -123,24 +123,24 @@ def inspect_package(raw):
             report.require(fp.digest(archive.read(name)) == expected, "Package checksum mismatch")
         data = inspect("report", archive.read("report.json"), "report.json")
         pinned = json.loads(archive.read("manifest.json"), object_pairs_hook=report.unique)
-        report.require(isinstance(pinned, dict) and pinned.get("schema") == "mrubyc-profiler/report-input/1"
+        report.require(isinstance(pinned, dict) and pinned.get("schema") in ("mrubyc-profiler/report-input/1", "mrubyc-profiler/report-input/2")
                        and pinned == data["report"].get("manifest"), "Package manifest mismatch")
         return dict(data, integrity="Checksums match; original inputs unverified")
 
 
 def inspect(kind, raw, name):
     if kind == "observation":
-        import profile_observe
-        import profile_overhead
-        if raw.startswith(profile_overhead.PREFIX):
-            return profile_overhead.inspect(raw)
-        return profile_observe.inspect(raw)
+        from profiler_core import observations
+        from profiler_core import overhead
+        if raw.startswith(overhead.PREFIX):
+            return overhead.inspect(raw)
+        return observations.inspect(raw)
     if kind == "uart":
-        data = profile_legacy.inspect(raw, name)
+        data = legacy.inspect(raw, name)
         data["status"] = "inspected" if data["reports"] else "incomplete"
         return data
     if kind == "m2":
-        return profile_validation.inspect_unbound(raw)
+        return validation.inspect_unbound(raw)
     if kind == "package":
         return inspect_package(raw)
     if kind == "report":
@@ -161,7 +161,7 @@ def inspect(kind, raw, name):
     return dict(status="limited", origin="structured import", timing="unknown",
                 comparison="PROHIBITED", session=session,
                 findings=[dict(code="NO_EXECUTION_PROOF",
-                               action="Inspect the original experiment journal for validated observations.")])
+                               action="Check the original recording and firmware identity.")])
 
 
 def ingest(kind, raw, name):
@@ -189,14 +189,13 @@ def ingest(kind, raw, name):
 
 
 def inspection(identifier):
-    from profile_experiment import read
 
     path = directory("imports", identifier) / "inspection.json"
     if not path.is_file():
         raise FileNotFoundError("Import not found")
     if path.resolve() != path:
         raise ValueError("Unsafe inspection path")
-    data = read(path)
+    data = json.loads(path.read_bytes(), object_pairs_hook=report.unique)
     if data.get("id") != identifier or data.get("kind") not in KINDS:
         raise ValueError("Import identity mismatch")
     data["archived"] = directory("archive", identifier).is_file()
@@ -232,41 +231,6 @@ def imports():
     return items
 
 
-def summaries(attempt):
-    """Project verified rows and a definition for every inactive SUMMARY metric."""
-    rows = attempt.get("metrics", [])
-    present = {metric["row"]["id"] for metric in rows}
-    return rows + [dict(row=dict(id=key, unit=meta["unit"], status="unavailable"),
-                        validity="not_applicable" if key in attempt.get("inactive", []) else "unavailable",
-                        code="INACTIVE" if key in attempt.get("inactive", []) else "NO_OBSERVATION")
-                   for key, meta in MVP.items() if key not in present]
-
-
-def aggregates(attempt):
-    """Build compact charts from valid counters with contract-matched limits."""
-    rows = {(m["row"]["id"], m["row"]["subject"], m["row"]["point"]): m["row"]["value"]
-            for m in attempt.get("metrics", [])
-            if m["validity"] == "valid" and "value" in m["row"]}
-    meta = attempt.get("metadata", {})
-    capacity = meta.get("target", {}).get("arena")
-    heap = []
-    if capacity:
-        for label, key, point in (("Opening occupied", "heap.occupied", "open"),
-                ("Closing occupied", "heap.occupied", "close"),
-                ("Largest free block at close", "heap.largest", "close")):
-            value = rows.get((key, 0, point))
-            if value is not None and 0 <= value <= capacity:
-                heap.append(dict(label=label, value=value, denominator=capacity, unit="bytes"))
-    dispatches = []
-    total = rows.get(("vm.dispatches", 0, "run"), 0)
-    for task in meta.get("tasks", []):
-        value = rows.get(("task.calls", task["id"], "run"))
-        if total and value is not None and 0 <= value <= total:
-            dispatches.append(dict(label=task["key"], value=value,
-                                   denominator=total, unit="dispatches"))
-    return dict(heap=heap, dispatches=dispatches)
-
-
 def set_archived(identifier, archived):
     """Move a record in the explorer without moving or modifying evidence bytes."""
     inspection(identifier)
@@ -280,40 +244,6 @@ def set_archived(identifier, archived):
         else:
             marker.unlink(missing_ok=True)
     return {"id": identifier, "archived": archived}
-
-
-def registered_evidence():
-    """The launcher owns this mapping. Requests supply labels only."""
-    return json.loads(os.environ.get("MRUBYC_STUDIO_EVIDENCE", "{}"))
-
-
-def registered_inspection(label):
-    import profile_campaign as campaign
-    import profile_validation as validation
-    from profile_experiment import read
-
-    entry = registered_evidence().get(label)
-    if entry is None:
-        raise FileNotFoundError("Unknown registered evidence")
-    root = Path(entry)
-    if (root / "report.json").is_file() and (root / "SHA256SUMS").is_file():
-        files = list(root.iterdir())
-        report.require(len(files) <= 64 and all(p.is_file() and not p.is_symlink() for p in files)
-                       and sum(p.stat().st_size for p in files) <= MAX_UPLOAD,
-                       "Unsupported local report inventory")
-        stream = io.BytesIO()
-        with ZipFile(stream, "w") as archive:
-            for item in files:
-                archive.write(item, item.name)
-        return inspect_package(stream.getvalue())
-    report.require(root.is_relative_to(ROOT),
-                   "Live inspection requires the original checkout location; register the retained report instead")
-    if (root / "campaign.json").is_file():
-        name = read(root / "campaign.json")["name"]
-        return dict(status="inspected", campaign=campaign.report(root, name))
-    journals = sorted(p.name[:-14] for p in root.glob("*.00000000.json"))
-    report.require(bool(journals) and len(journals) <= 32, "No supported Stage 3 journals")
-    return dict(status="inspected", journals={name: validation.validate(root, name) for name in journals})
 
 
 def uart_occurrences(item):
@@ -333,7 +263,7 @@ def comparison_import(key):
         if choice["session_id"] != key:
             continue
         raw = checked_raw(item)
-        for row in profile_legacy.inspect(raw, item["filename"])["reports"]:
+        for row in legacy.inspect(raw, item["filename"])["reports"]:
             if (row.get("status") == "descriptive" and
                     row["source"]["report_index"] == choice["report_index"]):
                 return dict(row, metadata=dict(session_id=key, workload_name=item["filename"]))

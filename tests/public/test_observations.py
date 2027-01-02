@@ -1,4 +1,4 @@
-"""OBS1 test frames are synthetic. Demo fixtures come from observe_native.py."""
+"""OBS1 test frames are synthetic."""
 import json
 import os
 from pathlib import Path
@@ -8,14 +8,14 @@ import zlib
 
 import pytest
 
-import firmware_provenance as fp
-import profile_capture as capture
-import profile_observe as obs
-import profile_overhead as costs
-import workload_tools as work
+from profiler_core import firmware as fp
+from profiler_core import capture
+from profiler_core import observations as obs
+from profiler_core import overhead as costs
+from profiler_core import compiler as work
 from mrubyc_profiler_studio.web import service
 
-FIX = Path(__file__).resolve().parents[2]/"studio/tests/fixtures"
+FIX = Path(__file__).resolve().parents[2]/"studio/samples"
 TOKEN = "a"*64
 
 
@@ -195,3 +195,27 @@ def test_reserved_uart_mock(tmp_path,monkeypatch):
     port.write.assert_called_once_with((path.name+"0000B\n").encode())
     with pytest.raises(ValueError,match="physical"):
         costs.attempt(path,info,set(),1)
+
+
+def test_build_configuration():
+    from profiler_core import build
+    assert build.valid_config("1111111")
+    assert not build.valid_config("0001000")
+    assert not build.valid_config("0000001")
+    header = "".join(f"#define {key} 1\n" for key, _ in build.BIT_FIELDS)
+    assert build.set_header_config(header, "0000000") == header.replace(" 1", " 0")
+    assert build.parse_size(" 10 20 30 60 3c firmware.elf") == (10, 20, 30)
+
+
+def test_annotation_cli(tmp_path):
+    import sys
+    sample = json.loads((FIX/"native-hotspot.obs").read_bytes()[len(obs.PACK):])
+    mapping, raw, output = (tmp_path / name for name in ("map.json", "raw.txt", "out.obs"))
+    mapping.write_text(json.dumps(sample["mapping"]))
+    raw.write_bytes(sample["capture"].encode())
+    root = FIX.parents[1]
+    subprocess.run([sys.executable, root/"profiler.py", "annotate", raw, mapping,
+                    "--source", root/"workloads/observe", "--output", output], check=True)
+    result = obs.inspect(output.read_bytes())
+    assert result["comparison"] == "PROHIBITED"
+    assert result["observation"]["sources"] == sample["sources"]

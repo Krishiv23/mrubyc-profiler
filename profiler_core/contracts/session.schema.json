@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mrubyc-profiler:session:2.0",
+  "title": "Logical aggregate session, with mandatory catalogue and semantic checks",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema","session","catalogue","build","target","clock","window","mode","compiled","effective","tasks","complete","outcome","loss","loss_overflow","records"],
+  "properties": {
+    "schema": {"const": "mrubyc-profiler/session/2.0"},
+    "session": {"type":"string","pattern":"^[0-9a-f]{32}$","maxLength":32},
+    "catalogue": {"$ref":"#/$defs/hash"},
+    "build": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["elf","manifest","inputs","runtime","workload","scenario","tools","optimization","debug_info","override","external_debug","diagnostics","ndebug","assertions"],
+      "properties": {
+        "elf":{"$ref":"#/$defs/hash"},
+        "manifest":{"$ref":"#/$defs/hash"},
+        "inputs":{"$ref":"#/$defs/hash"},
+        "runtime":{"$ref":"#/$defs/hash"},
+        "workload":{"$ref":"#/$defs/hash"},
+        "scenario":{"$ref":"#/$defs/hash"},
+        "tools":{"$ref":"#/$defs/hash"},
+        "symbols":{"$ref":"#/$defs/hash"},
+        "optimization":{"$ref":"#/$defs/token"},
+        "debug_info":{"type":"boolean"},
+        "override":{"enum":["auto","0","1"]},
+        "external_debug":{"type":"boolean"},
+        "diagnostics":{"type":"boolean"},
+        "ndebug":{"type":"boolean"},
+        "assertions":{"type":"boolean"}
+      }
+    },
+    "target": {
+      "type":"object","additionalProperties":false,
+      "required":["mcu","board","pool","arena","header"],
+      "properties":{
+        "mcu":{"$ref":"#/$defs/token"},
+        "board":{"$ref":"#/$defs/token"},
+        "pool":{"$ref":"#/$defs/u32"},
+        "arena":{"$ref":"#/$defs/u32"},
+        "header":{"$ref":"#/$defs/u32"}
+      }
+    },
+    "clock": {
+      "type":"object","additionalProperties":false,
+      "required":["counter","hz","tree","width","service","gap","calibration","status"],
+      "properties":{
+        "counter":{"const":"DWT_CYCCNT"},
+        "hz":{"$ref":"#/$defs/u32"},
+        "tree":{"$ref":"#/$defs/token"},
+        "width":{"const":32},
+        "service":{"enum":["bounded","extended"]},
+        "gap":{"$ref":"#/$defs/u32"},
+        "calibration":{"const":"nominal"},
+        "status":{"enum":["ok","gap","reset","halt","sleep","clock","overflow","unknown"]}
+      }
+    },
+    "window":{"enum":["scheduler-v1","scheduler-slice-v1"]},
+    "mode":{"enum":["SUMMARY","DIAGNOSTIC","TRACE","HOTSPOT"]},
+    "compiled":{"$ref":"#/$defs/mask"},
+    "effective":{"$ref":"#/$defs/mask"},
+    "complete":{"type":"boolean"},
+    "outcome":{"enum":["normal","exception","other","unobserved"]},
+    "loss":{"$ref":"#/$defs/u32"},
+    "loss_overflow":{"type":"boolean"},
+    "tasks":{
+      "type":"array","maxItems":8,
+      "items":{
+        "type":"object","required":["id","key"],"additionalProperties":false,
+        "properties":{"id":{"type":"integer","minimum":1,"maximum":8},"key":{"$ref":"#/$defs/token"}}
+      }
+    },
+    "records":{
+      "type":"array","minItems":1,"maxItems":224,
+      "items":{
+        "type":"object","additionalProperties":false,
+        "required":["id","subject","point","unit","status"],
+        "properties":{
+          "id":{"type":"string","pattern":"^[a-z]+[.][a-z_]+$","maxLength":24},
+          "subject":{"type":"integer","minimum":0,"maximum":255},
+          "point":{"enum":["run","open","close","post"]},
+          "unit":{"enum":["cycles","count","bytes","ticks","ppm"]},
+          "status":{"enum":["measured","disabled","unavailable","unsupported","missing","partial","invalid"]},
+          "value":{"type":"integer","minimum":0,"maximum":18446744073709551615},
+          "reason":{"$ref":"#/$defs/token"},
+          "seen":{"$ref":"#/$defs/u32"},
+          "expected":{"$ref":"#/$defs/u32"}
+        }
+      }
+    },
+    "extensions":{
+      "type":"object","maxProperties":8,
+      "propertyNames":{"$ref":"#/$defs/token"},
+      "additionalProperties":{"$ref":"#/$defs/token"}
+    }
+  },
+  "$defs":{
+    "hash":{"type":"string","pattern":"^[0-9a-f]{64}$","maxLength":64},
+    "u32":{"type":"integer","minimum":0,"maximum":4294967295},
+    "token":{"type":"string","pattern":"^[A-Za-z0-9_.-]+$","maxLength":32},
+    "mask":{"type":"array","uniqueItems":true,"maxItems":14,
+            "items":{"enum":["window","vm","state","latency","requests","heap","alloc","irq","segments","opcode_count","opcode_time","check","sample","trace"]}}
+  }
+}

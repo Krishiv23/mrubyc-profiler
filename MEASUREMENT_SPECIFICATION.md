@@ -1,6 +1,6 @@
 # Measurement specification
 
-This specification covers default legacy UART, experimental SUMMARY, OBS1 and host validation. It does not certify target timing. The typed source catalogue is `prototypes/stage1/catalogue.psv`; firmware serialization is in `firmware/Core/mrubyc/profile_report.c`. Tests check the catalogue and decoder together.
+This specification covers default legacy UART, experimental SUMMARY, OBS1 and host validation. It does not certify target timing. The typed source catalogue is `profiler_core/contracts/catalogue.psv`; firmware serialization is in `firmware/Core/mrubyc/profile_report.c`. Tests check the catalogue and decoder together.
 
 ## Default legacy UART
 
@@ -32,7 +32,7 @@ Static Flash is linked allocatable non-RAM sections. Static RAM includes initial
 
 ## Validity and comparison
 
-For each metric validate identifier, unit, width, subject, point, capability, coverage, outcome, saturation and source-specific consistency. Preserve a machine-readable reason when a value is denied. A native observation requires a successful independent process, valid function and unique evidence. Comparison checks build controls, workload and runtime configurations, origin, clock, task mapping and selected metrics. Changed workload contrasts require the matching human review. Replay never creates another experimental unit. Synthetic cycle rows are prohibited for target performance.
+For each metric validate identifier, unit, width, subject, point, capability, coverage, outcome, saturation and source-specific consistency. Preserve a machine-readable reason when a value is denied. Studio compares distinct complete UART recordings descriptively. Changed workloads cannot establish a speedup. Matched overhead requires compatible builds, verified identities, ordered physical attempts and independent functional review. Synthetic cycle rows are prohibited for target performance.
 
 Matched pairs are scheduled slots, including AB and BA order. A failed attempt leaves its position open for an explicit replacement. The primary descriptive estimate is the median of eligible candidate minus baseline differences. Percentage change uses each baseline denominator, percentage reduction reverses its sign for a lower-is-better duration, and speedup is baseline divided by candidate. Difference of medians, median paired difference, mean paired ratio and ratio of means differ. Zero denominators are unavailable. Integers and rational strings retain exact arithmetic where supported. Sample standard deviation and coefficient of variation are decimal approximations. No population confidence interval, significance claim or general optimization verdict is supplied.
 
@@ -88,9 +88,9 @@ The unit, capability and validity columns below come from the maintained typed c
 
 The SUMMARY inspector exposes all 40 catalogue definitions with their canonical ID, unit, scope, interpretation and validity requirements. The displayed observations retain task lifetime, point, availability, coverage and validation reason. Missing values stay unavailable. The versioned Studio API serializes integers outside JavaScript’s safe range as decimal strings and preserves exact statistical fractions as rational strings.
 
-M2 syntax and CRC checks establish frame integrity. Imported M2 fields and structured session claims require separate firmware and execution provenance. Studio retains them for restricted inspection. A successful supervised native process can support functional and allocation observations. Its timebase stays synthetic. A matched review binds the exact design, journal heads, workloads and paired measurement identities before an application contrast is eligible. A generated report may document a prohibited comparison.
+M2 syntax and CRC checks establish frame integrity. Imported M2 fields and structured session claims require separate firmware and execution provenance. Studio retains them for restricted inspection. Host demonstrations have synthetic clocks. A generated report may document a prohibited comparison.
 
-The Tasks workspace separates lifetime IDs from task names. Native charts admit only validated cycle measurements with valid timing assurance. Legacy VM share remains descriptive and interrupt-inclusive. A missing latency population is unavailable rather than evidence of zero delay.
+The Tasks workspace separates lifetime IDs from task names. Legacy VM share remains descriptive and interrupt-inclusive. A missing latency population is unavailable rather than evidence of zero delay.
 
 Standalone M2 diagnosis records what the bytes establish, including missing END, bad CRC, incomplete framing or a diagnostic response. A BUILD banner alone cannot establish build identity or process disposition. Validated attempt records supply those conclusions when the associated evidence supports them.
 

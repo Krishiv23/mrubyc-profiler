@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
 """Launch the local Studio from any working directory."""
 import argparse
-import json
-import re
 import socket
 import webbrowser
 import threading
@@ -16,27 +14,14 @@ def main():
     parser.add_argument("--browser", action="store_true")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--store", type=Path, help="Private Studio write store outside the checkout")
-    parser.add_argument("--evidence", action="append", default=[], metavar="LABEL=PATH",
-                        help="Register an existing campaign, journal or report directory read-only")
     args = parser.parse_args()
     if args.store is not None:
         os.environ["MRUBYC_STUDIO_STORE"] = str(args.store.resolve())
-    registered = {}
-    for item in args.evidence:
-        label, separator, path = item.partition("=")
-        if not separator or not re.fullmatch(r"[a-zA-Z0-9_-]{1,40}", label) or label in registered:
-            parser.error("Each evidence entry needs a unique LABEL=PATH")
-        directory = Path(path).resolve()
-        if not path or not directory.is_dir():
-            parser.error(f"Evidence directory is missing for {label}")
-        registered[label] = str(directory)
-    os.environ["MRUBYC_STUDIO_EVIDENCE"] = json.dumps(registered)
     root = Path(__file__).resolve().parents[1]
-    os.chdir(root)
-    sys.path[:0] = [str(root / part) for part in
-                    ("studio/src", "prototypes/stage1", "tests/stage2", ".")]
-    if not os.environ.get("MRUBYC_PROFILER_MRBC"):
-        os.environ.setdefault("MRUBYC_BYTECODE", "bundled")
+    # Direct script execution needs both the project and Studio source roots.
+    for path in (root, root / "studio/src"):
+        if str(path) not in sys.path:
+            sys.path.insert(0, str(path))
     import uvicorn
     from mrubyc_profiler_studio.web.app import app
     if not 0 <= args.port <= 65535:

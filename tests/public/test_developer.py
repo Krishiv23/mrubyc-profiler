@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import signal
 import socket
 import subprocess
@@ -18,11 +19,11 @@ import serial
 import serial.tools.list_ports
 
 import profiler
-import workload_tools as work
-import profile_legacy
+from profiler_core import compiler as work
+from profiler_core import legacy
 
 ROOT = profiler.ROOT
-FIX = ROOT / "studio/tests/fixtures"
+FIX = ROOT / "studio/samples"
 A = (FIX / "five_task_run_01.txt").read_bytes()
 B = (FIX / "five_task_arithmetic_2x.txt").read_bytes()
 
@@ -97,8 +98,8 @@ def test_names_and_limits(tmp_path):
 @pytest.mark.parametrize("count,names", [("one", ["arithmetic"]), ("two", ["fresh", "reuse"]),
                                         ("five", ["arithmetic", "control", "method", "preempt", "yield"])])
 def test_current_legacy(count, names):
-    raw = (FIX / f"host_{count}.txt").read_bytes()
-    report = profile_legacy.inspect(raw, "host.txt")["reports"][0]
+    raw = (ROOT / "tests/fixtures" / f"host_{count}.txt").read_bytes()
+    report = legacy.inspect(raw, "host.txt")["reports"][0]
     assert [t["name"] for t in report["tasks"]] == names
     assert report["status"] == "partial"  # inert DWT, shares N/A
     assert all("unavailable field" in w for w in report["diagnostics"]["warnings"])
@@ -109,9 +110,9 @@ def test_current_legacy(count, names):
         assert report["tasks"][3]["outcomes"]["scheduler_preemption_requests"] == 5
     # Synthetic parser exercise only. Keep the original fixture unchanged.
     filled = raw.replace(b"N/A", b"0.0%")
-    assert profile_legacy.inspect(filled, "example")["reports"][0]["status"] == "descriptive"
+    assert legacy.inspect(filled, "example")["reports"][0]["status"] == "descriptive"
     broken = filled.replace(b"Accounting errors:     0", b"Accounting errors:     1")
-    assert profile_legacy.inspect(broken, "bad")["reports"][0]["status"] == "invalid"
+    assert legacy.inspect(broken, "bad")["reports"][0]["status"] == "invalid"
 
 
 @contextlib.contextmanager
@@ -156,7 +157,10 @@ def server(tmp_path, mode="studio", *, interrupt=False):
 def test_public_journey(tmp_path):
     with server(tmp_path) as request:
         assert request("api/v1/imports") == {"imports": []}
-        assert b"app.js" in request("", raw=True)
+        index = request("", raw=True)
+        assert b"app.js" in index and b"experiments" not in index
+        for asset in re.findall(rb'/static/[\w.-]+', index):
+            assert request(asset.decode().lstrip("/"), raw=True)
         assert b"sessionList" in request("static/app.js", raw=True)
         ids = []
         for raw in (A, B):
@@ -190,15 +194,6 @@ def test_public_journey(tmp_path):
             assert refs[side]["capture_sha256"] == hashlib.sha256(raw).hexdigest()
         assert request(export + "csv", raw=True)
         assert request(package + "verify", b"")["studio_report_id"] == ids[0]
-
-
-def test_controlled_task_inventory(monkeypatch):
-    # The standalone legacy checksum task must never enter a five-file campaign overlay.
-    import build_reports
-    monkeypatch.setattr(build_reports.shutil, "which", lambda name: sys.executable)
-    sources = build_reports.recipe(False, single=True)["sources"]
-    names = {Path(name).stem for name in sources if Path(name).name.startswith("bench_")}
-    assert names == {"bench_arithmetic", "bench_control", "bench_yield", "bench_method", "bench_preempt"}
 
 
 @pytest.mark.skipif(os.name != "posix", reason="Requires POSIX SIGINT delivery")

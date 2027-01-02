@@ -8,9 +8,8 @@ import tempfile
 root = Path(__file__).resolve().parents[2]
 with tempfile.TemporaryDirectory(prefix="compiler test ") as tmp:
     folder = Path(tmp)
-    for name in ["profiler.py", "workload_tools.py", "firmware_provenance.py", "run_profiler_build_matrix.py"]:
-        shutil.copy2(root / name, folder)
-    for name in ["studio/src", "firmware/Core", "workloads/examples"]:
+    shutil.copy2(root / "profiler.py", folder)
+    for name in ["profiler_core", "studio/src", "firmware/Core", "workloads/examples"]:
         shutil.copytree(root / name, folder / name)
     header = folder / "firmware/Core/mrubyc/custom_tasks.h"
 

@@ -1,23 +1,18 @@
-/* Stage 3 data is projected by Python. This module only selects and presents it. */
 let studioSelection = null;
 let selectionRevision = 0;
 let studioImports = [];
-let studioExperiments = [];
 let metricDefinitions = {};
-let selectedExperiment = null;
 function clearSubject() {
     selectionRevision++;
-    selectedExperiment = selectedSessionId = studioSelection = currentSession = null;
+    selectedSessionId = studioSelection = currentSession = null;
     opcodeSearch = opcodeFamilyFilter = legacyTaskSearch = "";
     activeTaskIndex = selectedOpcodeName = null;
     sessionStorage.removeItem("studio-import");
     renderSessionList();
     return selectionRevision;
 }
-let selectedWorkload = null;
 let importDialog;
 let menuPopup;
-let jobBusy = false;
 
 async function api(path, options = {}) {
     const response = await fetch("/api/v1" + path, {
@@ -120,24 +115,10 @@ function findings(parent, rows) {
 let explorerRevision = 0;
 async function refreshExplorer() {
     const revision = ++explorerRevision;
-    const [a, b] = await Promise.all([api("/imports"), api("/experiments")]);
+    const a = await api("/imports");
     if (revision !== explorerRevision) return;
     studioImports = a.imports;
-    studioExperiments = b.experiments;
-    updateJobStatus();
     sessionCount.textContent = `${sessions.length + studioImports.length} local records`;
-}
-
-function updateJobStatus() {
-    const running = studioExperiments.find(item => item.operations.at(-1)?.status === "running");
-    jobBusy = !!running;
-    for (const control of document.querySelectorAll(".prepare-campaign")) {
-        control.disabled = jobBusy;
-        control.title = jobBusy ? "Wait for the running experiment to finish" : "";
-    }
-    document.querySelector("#job-status").textContent = running
-        ? `${running.plan} · ${running.operations.at(-1).action} · ${running.launched} / ${running.planned} attempts launched`
-        : "";
 }
 
 function explorerMatches(item) {
@@ -187,33 +168,12 @@ function renderExplorerEntries() {
                 }));
         return kind !== "sessions";
     }
-    if (kind === "experiments" || kind === "archived-experiments") {
-        const jobs = studioExperiments.filter(item => Boolean(item.archived) === (kind === "archived-experiments"));
-        explorerPage(jobs, selectedExperiment, item =>
-            entry(item.purpose, `${item.plan} · ${item.id.slice(0,8)} · ${item.operations.at(-1)?.status || "created"}`,
-                selectedExperiment === item.id, () => {rememberExperiment(item.id); go("experiments");}));
-    } else {
-        for (const [key, definition] of Object.entries(workloadEntries).filter(([, value]) => explorerMatches(value))) {
-            sessionList.append(entry(key, definition.family, activeView === "workloads" && selectedWorkload === key, () => {
-                selectedWorkload = key;
-                go("workloads");
-            }));
-        }
-    }
     return true;
 }
 
 function go(view) {
     statusMessage.textContent = "Ready";
-    if (["registered","resources","historical","workloads"].includes(view)) clearSubject();
-    else selectionRevision++;
-    if (view === "experiments" && !selectedExperiment) {
-        clearSubject();
-        document.querySelector("#explorer-kind").value = "experiments";
-        renderSessionList();
-        const saved = localStorage.getItem("studio-experiment");
-        if (studioExperiments.some(job => job.id === saved)) rememberExperiment(saved);
-    }
+    selectionRevision++;
     activeView = view;
     renderActiveView();
 }
@@ -392,7 +352,6 @@ function validationView() {
         }
         findings(info, item.findings);
         if (item.dimensions) properties(panel("Validation dimensions"), item.dimensions);
-        if (item.experiment_dimensions) properties(panel("Experiment integrity"), item.experiment_dimensions);
         if (item.reports) {
             dataTable(panel("UART report occurrences"), ["Report", "Status", "Duplicate of", "Diagnostics"],
                 item.reports.map(row => [row.index ?? row.source?.report_index, row.status,
@@ -472,100 +431,28 @@ function modernAnalysis() {
     metricTable(panel("Aggregate measurements"), filtered);
 }
 
-function environmentSummary(parent, report) {
-    const memory = arm => report.sections.find(section =>
-        section.key === "memory" && section.title.startsWith("sensor-" + arm + " "));
-    const fresh = memory("fresh"), ring = memory("ring");
-    if (!fresh || !ring) return;
-    const area = panel("Sensor history · native observations", parent);
-    area.append(element("p", "analysis-note",
-        "Acquisition feeds a moving average, alarm and telemetry. The ring reuses storage to reduce allocation traffic. These are separate medians. Timing gains and leak freedom are unknown. See comparison eligibility for review status."));
-    const median = (section, key) => section.rows.find(row => row[0] === key)?.[section.columns.indexOf("Median")];
-    dataTable(area, ["Measure","Fresh","Ring"], Object.entries({
-        "alloc.requested":"Requested bytes", "alloc.new":"New allocations",
-        "alloc.peak":"Peak live usable bytes", "heap.occupied.close":"Closing occupancy (bytes)"
-    }).map(([key,label]) => [label,median(fresh,key),median(ring,key)]), [1,2]);
-}
-
-function registeredView() {
-    inspectionHeader("Registered evidence","Read-only reports and campaigns");
-    asyncPanel(panel("Evidence roots"), async () => {
-        const entries = await api("/evidence");
-        return output => {
-            if (!entries.labels.length) {
-                output.append(element("p","empty-message","Launch with --evidence LABEL=PATH to register a read-only directory."));
-            }
-            const details = element("div");
-            for (const label of entries.labels) {
-                output.append(button(label, () => {
-                    details.replaceChildren(element("strong","",label));
-                    asyncPanel(details, async () => {
-                        const data = await api("/evidence/" + encodeURIComponent(label));
-                        return body => {
-                            if (data.report) {
-                                environmentSummary(body, data.report);
-                                properties(panel(data.report.title,body),
-                                    {Integrity:data.integrity,Summary:data.report.summary,Limits:data.report.limits});
-                                for (const section of data.report.sections) {
-                                    dataTable(panel(section.title,body),section.columns,section.rows);
-                                }
-                            } else if (data.campaign) {
-                                properties(panel(label,body),{Completed:data.campaign.completed,Planned:data.campaign.planned,
-                                    Origin:data.campaign.origin,Clock:data.campaign.clock});
-                                for (const [name,condition] of Object.entries(data.campaign.conditions)) {
-                                    dataTable(panel(name,body),["Token","Terminal","Timing","Exclusions"],
-                                        condition.attempts.map(a=>[a.session,a.terminal,a.dimensions.timing,a.exclusions]));
-                                }
-                            } else {
-                                for (const [name,journal] of Object.entries(data.journals)) {
-                                    properties(panel(name,body),journal.dimensions);
-                                    dataTable(panel("Attempt history",body),["Token","Terminal","Timing"],
-                                        journal.attempts.map(a=>[a.session,a.terminal,a.dimensions.timing]));
-                                    findings(body,journal.findings);
-                                }
-                            }
-                        };
-                    });
-                }));
-            }
-            output.append(details);
-        };
-    });
-}
-
 function renderStudioView() {
     const origin = document.querySelector("#data-origin");
-    const scopes = {experiments:"Native campaigns",statistics:"Native campaign statistics",historical:"Historical native evidence",
-        workloads:"Registered workloads",resources:"Static matched evidence",review:"Measurement-bound review",
-        reports:"Local engineering reports",registered:"Read-only registered evidence"};
+    const scopes = {reports:"Local engineering reports"};
     origin.textContent = scopes[activeView] || studioSelection?.origin ||
         (currentSession ? "Legacy UART · unassured timing" : "Offline analysis");
-    const job = studioExperiments.find(item => item.id === selectedExperiment);
-    if (job) origin.textContent = job.plan + " · " + job.id.slice(0,10) +
-        (studioSelection?.session ? " / " + studioSelection.session.slice(0,10) : "");
-    else if (studioSelection) origin.textContent = studioSelection.filename + " · " + studioSelection.id.slice(0,10);
+    if (studioSelection) origin.textContent = studioSelection.filename + " · " + studioSelection.id.slice(0,10);
     else if (selectedSessionId) origin.textContent = "Historical UART · " + selectedSessionId.slice(0,10);
-    origin.title = studioSelection?.session || selectedExperiment || studioSelection?.id || selectedSessionId || origin.textContent;
+    origin.title = studioSelection?.session || studioSelection?.id || selectedSessionId || origin.textContent;
     if (["hotspots","timeline","overhead"].includes(activeView) ||
         (studioSelection?.kind === "observation" && ["overview","reports"].includes(activeView))) {
         observationView();
         return true;
     }
-    const views = {experiments:experimentsView,validation:validationView,resources:resourcesView,
-        reports:reportsView,workloads:workloadsView,statistics:statisticalView,review:reviewView,historical:historicalView,
-        registered:registeredView};
+    const views = {validation:validationView, reports:reportsView};
     if (views[activeView]) {
         views[activeView]();
-        return true;
-    }
-    if (activeView === "compare" && selectedExperiment) {
-        statisticalView();
         return true;
     }
     if (activeView === "compare" && studioSelection && !studioImports.find(i => i.id === studioSelection.id)?.occurrences?.some(row => row.report_index === studioSelection.reportIndex)) {
         workspaceTitle.textContent = "Comparison unavailable";
         workspaceInfo.textContent = studioSelection.filename;
-        workspace.replaceChildren(element("p","empty-message","This selection cannot be compared as UART. Choose a complete, valid UART capture or select a native experiment for matched statistics."));
+        workspace.replaceChildren(element("p","empty-message","This selection cannot be compared as UART. Choose a complete, valid UART capture."));
         return true;
     }
     if (studioSelection?.kind === "uart" && currentSession && activeView !== "compare") {

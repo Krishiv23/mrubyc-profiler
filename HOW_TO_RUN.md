@@ -12,7 +12,7 @@ Setup creates a local Python environment automatically.
 
 Choose **one** system. Studio needs Python 3.11+ and Internet access for setup. It installs its own packages in `.profiler-venv`. No activation is needed. You can complete sections 2–5 without hardware, Ruby or STM32 software.
 
-The commands below are for a published checkout.  Fedora was exercised locally. Ubuntu and Windows Server 2022 passed CI. Other systems remain unverified.
+Fedora was exercised locally. CI targets Ubuntu and Windows Server 2022. The other platforms remain unverified for this version.
 
 ### Ubuntu or Debian
 
@@ -273,7 +273,7 @@ Ruby source → mrbc bytecode → firmware build → manual flash → UART file 
 
 ## 12. Advanced usage
 
-Normal recordings use legacy UART. Experimental SUMMARY/M2 uses a separate request protocol. Linux benchmark campaigns use synthetic clocks. See the [measurement specification](MEASUREMENT_SPECIFICATION.md) for interpretation and comparison limits.
+Normal recordings use legacy UART. Experimental SUMMARY/M2 uses a separate request protocol. The bundled native examples use synthetic ticks. See the [measurement specification](MEASUREMENT_SPECIFICATION.md) for interpretation and comparison limits.
 
 ## 13. Hotspots, timeline and overhead
 
@@ -355,21 +355,21 @@ Use `--mode off` for an uninstrumented custom workload with no report. Omit the 
 
 ### Matched builds and physical qualification
 
-The isolated collector requires Linux, STM32CubeIDE 2.2.0 at the path in `firmware_provenance.py` and its bundled tools. Use a new output directory. Preserve any custom registry and map before restoring defaults. Run from the repository root.
+The isolated collector requires Linux, STM32CubeIDE 2.2.0 at the path in `profiler_core/firmware.py` and its bundled tools. Use a new output directory. Preserve any custom registry and map before restoring defaults. Run from the repository root.
 
 ```bash
 python3 profiler.py compile --restore
 OUT=$(mktemp -d)
 echo "$OUT"
 for m in OFF SUMMARY HOTSPOT TRACE DIAGNOSTIC; do
-  python3 firmware_provenance.py capture "$OUT/$m" --profile "$m" || break
+  python3 -m profiler_core.firmware capture "$OUT/$m" --profile "$m" || break
 done
 python3 profiler.py overhead "$OUT/OFF" "$OUT/SUMMARY" "$OUT/HOTSPOT" "$OUT/TRACE" "$OUT/DIAGNOSTIC" --output "$OUT/sizes.obs"
 for m in OFF SUMMARY HOTSPOT TRACE; do
-  python3 firmware_provenance.py capture "$OUT/$m-pair" --profile "$m" --experiment pair || break
+  python3 -m profiler_core.firmware capture "$OUT/$m-pair" --profile "$m" --experiment pair || break
 done
 for m in HOTSPOT TRACE; do
-  python3 firmware_provenance.py capture "$OUT/$m-probes" --profile "$m" --experiment probes || break
+  python3 -m profiler_core.firmware capture "$OUT/$m-probes" --profile "$m" --experiment probes || break
 done
 ```
 
@@ -382,10 +382,10 @@ Import `sizes.obs` on Linux or Windows. For example, after copying the file to W
 
 ```bash
 IMAGE="$OUT/OFF-pair"
-python3 firmware_provenance.py verify "$IMAGE" --installed --source firmware
+python3 -m profiler_core.firmware verify "$IMAGE" --installed --source firmware
 mkdir -p "$OUT/ledger"
-RUN=$(python3 profile_capture.py reserve "$IMAGE" "$OUT/ledger" record.json --log program.log --basis basis.txt --service B)
-.profiler-venv/bin/python profile_capture.py record "$IMAGE" "$RUN" /dev/ttyACM0 --log program.log --basis basis.txt
+RUN=$(python3 -m profiler_core.capture reserve "$IMAGE" "$OUT/ledger" record.json --log program.log --basis basis.txt --service B)
+.profiler-venv/bin/python -m profiler_core.capture record "$IMAGE" "$RUN" /dev/ttyACM0 --log program.log --basis basis.txt
 echo "$RUN"
 ```
 
@@ -396,3 +396,23 @@ python3 profiler.py overhead "$OUT/OFF-pair" "$OUT/HOTSPOT-pair" --attempts slot
 ```
 
 4. Inspect **Overhead** and every exclusion. Repeat for SUMMARY and TRACE. For hook diagnostics repeat the reservation and capture procedure separately with `IMAGE="$OUT/HOTSPOT-probes"` or `IMAGE="$OUT/TRACE-probes"`. Review SITE and OUTPUT in `receipt.json` and all review flags. Keep these runs out of PAIR statistics. Independently measure stack and allocator peaks, IRQ service, observer cost and UART drain before drawing qualification conclusions.
+
+## 14. Run the public tests
+
+Run from the project root. Set MRBC as in section 6 for compiler checks. The serial tests use simulated devices. The suite starts temporary loopback servers.
+
+**Linux**
+
+```bash
+python3 profiler.py setup --dev
+.profiler-venv/bin/python -m pytest -q tests
+```
+
+**Windows CMD**
+
+```cmd
+py -3 profiler.py setup --dev
+.profiler-venv\Scripts\python.exe -m pytest -q tests
+```
+
+Report packages use input manifest version 2. Imported version 1 packages can be inspected with their original checksums. Generate a new report from the original recording to verify against the current implementation.

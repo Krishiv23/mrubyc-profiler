@@ -98,18 +98,14 @@ async function loadSessions() {
         renderSessionList();
         if (request !== listRevision || revision !== selectionRevision) return;
         statusMessage.textContent = "Library refreshed";
-        if (selectedExperiment || studioSelection) {
-            const present = selectedExperiment ? studioExperiments.some(job => job.id === selectedExperiment) :
+        if (studioSelection) {
+            const present =
                 studioImports.some(row => row.id === studioSelection.id);
             if (!present) {
                 clearSubject();
                 renderActiveView();
                 showError(new Error("Selected evidence is no longer available. Choose another record."));
             }
-            return;
-        }
-        if (activeView === "experiments") {
-            if (studioExperiments.some(job => job.id === localStorage.getItem("studio-experiment"))) go("experiments");
             return;
         }
         if (!sessionViews.has(activeView)) return;
@@ -157,6 +153,10 @@ async function loadSessions() {
 
 function renderSessionList() {
     populateSessions();
+    if (!sessions.length && !studioImports.length) {
+        sessionList.append(element("p", "empty-message", "No recordings yet. Use Import to open a UART log or observation package."));
+        return;
+    }
     if (!sessionList.childElementCount) {
         sessionList.append(element("p","empty-message","No matching records."), button("Clear filters", () => {
             document.querySelector("#session-filter").value = "";
@@ -289,7 +289,7 @@ function renderActiveView() {
     updateModuleTabs();
     if (renderStudioView()) return;
     if (!currentSession && activeView !== "compare") {
-        workspace.replaceChildren(element("div", "empty-message", "Select or import a profiling session."));
+        workspace.replaceChildren(element("div", "empty-message", "Select a recording in Sessions or click Import. Open Compare for two UART recordings or Reports to export one."));
         return;
     }
 

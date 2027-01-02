@@ -1,5 +1,3 @@
-.venv/
-
 # STM32CubeIDE generated build directories
 firmware/Debug/
 firmware/Release/
@@ -23,36 +21,18 @@ __pycache__/
 
 # Local research and machine-specific evidence
 /AGENTS.md
-/docs/handover/
-/docs/stage[0-3]/
-/docs/experiments/
-/docs/*.md
+/docs/
+/profiler_capture/
+/profiler_*_logs/
+/profiler_*.txt
+/tmpe
 /baseline_results/
 /published_references/
-/profiler_capture/experiments/
-/stage[0-3]_results/
 /codex-session-*.md
 /mrubyc-profiler-handover.md
-/profiler_b0_*.txt
-/profiler_b0_*_logs/
-/profiler_build_matrix_*.txt
-/profiler_build_matrix_*_logs/
 /studio/README.md
 /studio/data/sessions/
 /studio/data/comparisons/
-/tests/stage2/run_contracts.sh
-/tests/stage2/run_legacy.sh
-/tests/stage3/verify_closure.sh
-/tests/stage3/verify_validation.sh
-/tests/stage3/report_demo.sh
-/tests/stage3/check_contract.py
-/tests/stage3/check_validation_docs.py
-/tests/stage3/check_coverage.py
-/tests/stage3/validation_demo.py
-/tests/stage3/check_reporting.py
-/tests/stage3/check_statistics.py
-/tests/stage3/check_validation.py
-/tests/stage3/check_pipeline.py
 /trial.*/
 /reports/
 /captures/
@@ -65,8 +45,6 @@ __pycache__/
 .env.local
 /public-trial/
 
-# Private owner-held Stage 4 evidence
-/stage4_results/
 
 # Developer-local inputs and selected task registry
 /.profiler-venv/
@@ -74,6 +52,15 @@ __pycache__/
 !/workloads/user/README.md
 /firmware/Core/mrubyc/custom_tasks.h
 /firmware/Core/mrubyc/.custom-*
-/tmpe
 /single-build.*/
-/capture*.txt
+/*.txt
+/*.m2
+/*.elf
+
+/*_results/
+/*.obs
+/*.raw
+/*.mrb
+/*.map.json
+/*.log
+/mruby-profiler-backup*/

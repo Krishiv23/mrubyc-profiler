@@ -15,14 +15,14 @@ See where an embedded Ruby program spends its time and how it uses memory. Profi
 
 ## Supported platforms
 
-Python 3.11+ is required. Fedora 45 was tested locally. Ubuntu and Windows Server 2022 passed CI. Debian, Arch, and desktop Windows are documented but were not run locally.
+Python 3.11+ is required. Fedora 45 was tested locally. CI targets Ubuntu and Windows Server 2022. Other platforms remain unverified for this version.
 
 | Platform | Evidence |
 |---|---|
 | Fedora | Local tests and cross-build |
-| Ubuntu / Debian | Ubuntu CI passed; Debian unverified |
+| Ubuntu / Debian | Ubuntu CI configured, Debian unverified |
 | Arch Linux | Unverified |
-| Windows CMD | Windows Server CI passed; desktop unverified |
+| Windows CMD | Server CI configured, desktop unverified |
 
 The firmware targets the NUCLEO-F401RE with STM32F401RE, onboard ST-LINK and 115200 8N1 UART. The firmware was cross-built on Linux. Recording was tested with simulated devices.
 
@@ -49,6 +49,8 @@ Run `python3 profiler.py demo --no-browser` (Windows CMD `py -3 profiler.py demo
 
 ## Profile your own Ruby code
 
+Use [mruby](https://github.com/mruby/mruby) 4.0.0 and set `MRBC` as shown in the guide. Run `python3 profiler.py compile workloads/user/main.rb` to select your program before building in STM32CubeIDE.
+
 1. [Build an example](HOW_TO_RUN.md#6-compile-an-included-ruby-program) or [add your own Ruby files](HOW_TO_RUN.md#7-write-and-compile-your-own-ruby-program).
 2. Program the board, start [recording UART](HOW_TO_RUN.md#9-record-uart-output), then reset the board.
 3. Choose **File → Import UART capture** in Studio. Open **Compare** for two recordings or **Reports** for one.
@@ -61,7 +63,8 @@ Run `python3 profiler.py demo --no-browser` (Windows CMD `py -3 profiler.py demo
 | `studio/` | Browser application and sample recordings |
 | `workloads/` | Ruby examples and your local programs |
 | `firmware/` | STM32CubeIDE project and mruby/c runtime |
-| `benchmarks/`, `tests/` | Controlled workloads and automated checks |
+| `profiler_core/` | Compiler, acquisition, measurement contracts and reports |
+| `tests/` | Automated checks and compatibility fixtures |
 
 ## Documentation
 

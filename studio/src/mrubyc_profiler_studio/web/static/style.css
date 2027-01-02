@@ -889,7 +889,7 @@ button {
 }
 
 /* =========================================================
-   D4 — Benchmark comparison
+   Recording comparison
 ========================================================= */
 
 .comparison-controls {
@@ -1079,7 +1079,7 @@ button {
     }
 }
 
-/* Local evidence and native experiment extensions. */
+/* Recording inspection. */
 .application { min-width: 0; }
 .modulebar { overflow-x: auto; }
 .module-tab { flex-shrink: 0; }
@@ -1117,7 +1117,6 @@ button {
 .disconnected { color: var(--muted); }
 .disconnected .state-indicator { background: var(--line); border-color: var(--muted); }
 .job-log { max-height: 220px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
-#job-status { color: #795016; }
 @media (max-width: 880px) {
     .main-area { grid-template-columns: minmax(135px,20%) minmax(0,1fr); }
     .workspace-info { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
